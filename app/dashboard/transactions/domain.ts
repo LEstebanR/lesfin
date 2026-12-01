@@ -4,6 +4,10 @@
 // the userId they receive. Callers (Server Actions, /api/v1, MCP) must pass
 // the userId of an authenticated session.
 import {
+  LOCKED_SOURCE_MESSAGE,
+  assertUsableAccount,
+} from '@/app/dashboard/accounts/domain'
+import {
   transactionSchema,
   transferSchema,
 } from '@/app/dashboard/transactions/schemas'
@@ -22,17 +26,7 @@ import type { Prisma } from '@prisma/client'
 
 type Tx = Prisma.TransactionClient
 
-export const LOCKED_SOURCE_MESSAGE =
-  'This account is locked on the Free plan. Upgrade to Pro or archive another account to use it.'
-
-// The money source of a write must belong to the user and not be locked by
-// the plan (accounts/cards over the Free limit are read-only; the UI hides
-// them, this enforces it for the API and MCP too).
-async function assertUsableAccount(tx: Tx, userId: string, id: string) {
-  const account = await tx.account.findFirstOrThrow({ where: { id, userId } })
-  if (account.lockedByPlan) throw new BusinessRuleError(LOCKED_SOURCE_MESSAGE)
-  return account
-}
+export { LOCKED_SOURCE_MESSAGE }
 
 async function assertUsableCreditCard(tx: Tx, userId: string, id: string) {
   const debt = await tx.debt.findFirstOrThrow({
@@ -280,7 +274,9 @@ export async function updateTransactionForUser(
     }
 
     if (merged.accountId) {
-      await assertUsableAccount(tx, userId, merged.accountId)
+      await assertUsableAccount(tx, userId, merged.accountId, [
+        existing.accountId,
+      ])
       const newChange =
         merged.type === 'income' ? merged.amount : -merged.amount
       await tx.account.update({
@@ -408,8 +404,9 @@ export async function updateTransferForUser(
       data: { currentBalance: { decrement: Number(existing.amount) } },
     })
 
-    await assertUsableAccount(tx, userId, merged.fromAccountId)
-    await assertUsableAccount(tx, userId, merged.toAccountId)
+    const keepIds = [existing.fromAccountId, existing.toAccountId]
+    await assertUsableAccount(tx, userId, merged.fromAccountId, keepIds)
+    await assertUsableAccount(tx, userId, merged.toAccountId, keepIds)
 
     // Apply the updated transfer
     await tx.account.update({

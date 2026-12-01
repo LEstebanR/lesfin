@@ -3,6 +3,7 @@
 // module is a potential Server Action endpoint, and these functions trust
 // the userId they receive. Callers (Server Actions, /api/v1, MCP) must pass
 // the userId of an authenticated session.
+import { assertUsableAccount } from '@/app/dashboard/accounts/domain'
 import {
   type CreateSubscriptionInput,
   updateSubscriptionSchema,
@@ -71,9 +72,7 @@ export async function createSubscriptionForUser(
     where: { id: categoryId, userId },
   })
   if (accountId) {
-    await prisma.account.findFirstOrThrow({
-      where: { id: accountId, userId },
-    })
+    await assertUsableAccount(prisma, userId, accountId)
   } else if (debtId) {
     await prisma.debt.findFirstOrThrow({
       where: { id: debtId, userId, type: 'credit_card' },
@@ -151,9 +150,11 @@ export async function updateSubscriptionForUser(
     where: { id: merged.categoryId, userId },
   })
   if (merged.accountId) {
-    await prisma.account.findFirstOrThrow({
-      where: { id: merged.accountId, userId },
-    })
+    // Only re-validate when switching accounts: an unchanged link may point
+    // at an account archived or locked since, and renaming must still work.
+    if (merged.accountId !== existing.accountId) {
+      await assertUsableAccount(prisma, userId, merged.accountId)
+    }
   } else if (merged.debtId) {
     await prisma.debt.findFirstOrThrow({
       where: { id: merged.debtId, userId, type: 'credit_card' },

@@ -102,7 +102,11 @@ export type OverviewDto = {
     categoryName: string
     sourceName: string | null
   })[]
-  transfers: TransferDto[]
+  /** Names come from the accounts themselves, so archived ones still show. */
+  transfers: (TransferDto & {
+    fromAccountName: string
+    toAccountName: string
+  })[]
   totalDebt: number
   totalMinimumPayment: number
 }
