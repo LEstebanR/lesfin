@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+  BillingRetryError,
   type BillingTx,
+  CUSTOMER_STATE_GRACE_MS,
   type PolarOrderData,
   type PolarSubscriptionData,
   applyBillingEvent,
@@ -14,7 +16,15 @@ const PRODUCT_ID = 'prod_lesfin_pro'
 function createTx(userIds: string[]) {
   const plans = new Map<string, string>()
   const subscriptions = new Map<string, Record<string, unknown>>()
+  const locks: string[] = []
   const tx = {
+    $queryRaw: async (strings: TemplateStringsArray, id: string) => {
+      if (!strings.join('?').includes('FOR UPDATE')) {
+        throw new Error('Expected a row lock')
+      }
+      locks.push(id)
+      return userIds.includes(id) ? [{ id }] : []
+    },
     user: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         userIds.includes(where.id) ? { id: where.id } : null,
@@ -48,12 +58,16 @@ function createTx(userIds: string[]) {
         where,
         data,
       }: {
-        where: { polarSubscriptionId: string }
+        where: { polarSubscriptionId?: string; userId?: string }
         data: Record<string, unknown>
       }) => {
-        const existing = subscriptions.get(where.polarSubscriptionId)
-        if (!existing) throw new Error('Record not found')
-        subscriptions.set(where.polarSubscriptionId, { ...existing, ...data })
+        const entry = [...subscriptions.entries()].find(([key, item]) =>
+          where.polarSubscriptionId
+            ? key === where.polarSubscriptionId
+            : item.userId === where.userId
+        )
+        if (!entry) throw new Error('Record not found')
+        subscriptions.set(entry[0], { ...entry[1], ...data })
       },
       upsert: async ({
         where,
@@ -76,7 +90,7 @@ function createTx(userIds: string[]) {
       },
     },
   } as unknown as BillingTx
-  return { tx, plans, subscriptions }
+  return { tx, plans, subscriptions, locks }
 }
 
 function subscription(
@@ -315,7 +329,7 @@ describe('out-of-order events', () => {
     })
   })
 
-  it('ignores an empty customer state while the local subscription grants Pro', async () => {
+  it('ignores an empty customer state right after a subscription event', async () => {
     const { tx, plans } = createTx(['user_1'])
     await applyBillingEvent(tx, {
       eventType: 'subscription.active',
@@ -326,9 +340,42 @@ describe('out-of-order events', () => {
       eventType: 'customer.state_changed',
       data: { id: 'cus_1', externalId: 'user_1', activeSubscriptions: [] },
       productId: PRODUCT_ID,
+      now: new Date(NEWER.getTime() + CUSTOMER_STATE_GRACE_MS - 1),
     })
     expect(result).toBe('ignored_stale')
     expect(plans.get('user_1')).toBe('PRO')
+  })
+
+  it('removes access from an empty customer state after the grace period', async () => {
+    const { tx, plans, subscriptions } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: subscription({ modifiedAt: NEWER }),
+      productId: PRODUCT_ID,
+    })
+    const now = new Date(NEWER.getTime() + CUSTOMER_STATE_GRACE_MS)
+    const result = await applyBillingEvent(tx, {
+      eventType: 'customer.state_changed',
+      data: { id: 'cus_1', externalId: 'user_1', activeSubscriptions: [] },
+      productId: PRODUCT_ID,
+      now,
+    })
+    expect(result).toBe('applied')
+    expect(plans.get('user_1')).toBe('FREE')
+    expect(subscriptions.get('sub_1')).toMatchObject({
+      status: 'canceled',
+      endsAt: now,
+    })
+  })
+
+  it('locks the user row before applying an event', async () => {
+    const { tx, locks } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: subscription(),
+      productId: PRODUCT_ID,
+    })
+    expect(locks).toEqual(['user_1'])
   })
 })
 
@@ -399,15 +446,66 @@ describe('order.refunded', () => {
     expect(plans.get('user_1')).toBe('PRO')
   })
 
-  it('ignores refunds of an unknown subscription', async () => {
+  it('retries a refund whose subscription is not stored yet', async () => {
+    const { tx, plans } = await withActiveSubscription()
+    await expect(
+      applyBillingEvent(tx, {
+        eventType: 'order.refunded',
+        data: order({ subscriptionId: 'sub_unknown' }),
+        productId: PRODUCT_ID,
+      })
+    ).rejects.toBeInstanceOf(BillingRetryError)
+    expect(plans.get('user_1')).toBe('PRO')
+  })
+
+  it('uses the stored product when the order has no productId', async () => {
     const { tx, plans } = await withActiveSubscription()
     const result = await applyBillingEvent(tx, {
       eventType: 'order.refunded',
-      data: order({ subscriptionId: 'sub_unknown' }),
+      data: order({ productId: null }),
       productId: PRODUCT_ID,
     })
-    expect(result).toBe('ignored_unknown_subscription')
+    expect(result).toBe('applied')
+    expect(plans.get('user_1')).toBe('FREE')
+  })
+
+  it('keeps Pro when the refunded order belongs to a past period', async () => {
+    const { tx, plans } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: subscription({
+        modifiedAt: OLDER,
+        currentPeriodStart: new Date('2026-09-01T00:00:00.000Z'),
+      }),
+      productId: PRODUCT_ID,
+    })
+    const result = await applyBillingEvent(tx, {
+      eventType: 'order.refunded',
+      data: order({ createdAt: new Date('2026-06-01T00:00:00.000Z') }),
+      productId: PRODUCT_ID,
+    })
+    expect(result).toBe('ignored_past_period_refund')
     expect(plans.get('user_1')).toBe('PRO')
+  })
+
+  it('restores Pro when Polar renews a refunded subscription', async () => {
+    const { tx, plans, subscriptions } = await withActiveSubscription()
+    await applyBillingEvent(tx, {
+      eventType: 'order.refunded',
+      data: order(),
+      productId: PRODUCT_ID,
+    })
+    const result = await applyBillingEvent(tx, {
+      eventType: 'subscription.updated',
+      data: subscription({
+        currentPeriodEnd: new Date('2099-02-01T00:00:00.000Z'),
+        modifiedAt: new Date('2026-11-01T00:00:00.000Z'),
+      }),
+      productId: PRODUCT_ID,
+    })
+    expect(result).toBe('applied')
+    expect(plans.get('user_1')).toBe('PRO')
+    expect(subscriptions.get('sub_1')).toMatchObject({ status: 'active' })
   })
 })
 

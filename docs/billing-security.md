@@ -50,9 +50,11 @@ Polar no garantiza el orden de entrega y reintenta con backoff, así que un `sub
 
 - Cada evento de suscripción usa su `modifiedAt` (o `createdAt` si viene vacío) y lo guarda en `BillingSubscription.providerModifiedAt`.
 - Si el evento es estrictamente más viejo que lo guardado, se ignora con resultado `ignored_stale`. Un evento con la misma fecha se aplica, para permitir reenvíos manuales.
-- `customer.state_changed` no trae una fecha comparable. Cuando reporta que no hay suscripción activa pero la suscripción local todavía da acceso, se ignora (`ignored_stale`): el evento `subscription.*` terminal es el que quita el acceso.
+- Antes de comparar, la transacción bloquea la fila del usuario (`SELECT … FOR UPDATE`). Así dos entregas simultáneas del mismo usuario se aplican una después de la otra y la comparación no se puede saltar.
+- `customer.state_changed` no trae una fecha comparable. Cuando reporta que no hay suscripción activa pero la suscripción local todavía da acceso, se ignora (`ignored_stale`) solo si el último evento aplicado tiene menos de 10 minutos, porque puede describir el estado previo a ese evento. Pasado ese margen, se toma como verdad: la suscripción local pasa a `canceled` con `endsAt` igual a ese momento y el usuario a FREE. Es la red de seguridad cuando se pierde un `subscription.revoked`.
+- La acción de cancelar desde la app aplica las mismas reglas: no escribe si ya hay un estado más nuevo de Polar o si la suscripción fue reembolsada.
 
-El resultado de cada evento queda en el log `webhook.processed` en el campo `outcome`.
+El resultado de cada evento queda en el log `webhook.processed` en el campo `outcome`. Los resultados que descartan algo que hay que revisar (`ignored_unknown_user`, `ignored_refunded`, `ignored_superseded`) también generan un log `warn` con nombre `webhook.<outcome>`.
 
 ## Revisión de un pago fallido
 
@@ -62,16 +64,18 @@ El resultado de cada evento queda en el log `webhook.processed` en el campo `out
 
 Política vigente:
 
-| Caso                                                    | Qué hace Polar                                                                         | Qué hace lesfin                                                                                                                                                                     |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reembolso total (`order.refunded`, orden en `refunded`) | Devuelve el dinero; la suscripción puede seguir activa si no se revoca                 | La suscripción local pasa a `refunded` y el usuario a FREE de inmediato. Es terminal: eventos `subscription.*` posteriores de esa misma suscripción se ignoran (`ignored_refunded`) |
-| Reembolso parcial (`partially_refunded`)                | Devuelve parte del dinero                                                              | No cambia el acceso (`ignored_partial_refund`). Es un ajuste de buena voluntad                                                                                                      |
-| Disputa o chargeback                                    | Polar gestiona la disputa como Merchant of Record. Si se pierde, revoca la suscripción | `subscription.revoked` pasa el usuario a FREE. No hay lógica propia de disputas                                                                                                     |
-| Cancelación sin reembolso                               | `subscription.canceled` con `endsAt`                                                   | Conserva Pro hasta `endsAt`                                                                                                                                                         |
+| Caso                                                                                   | Qué hace Polar                                                                         | Qué hace lesfin                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reembolso total de la orden del periodo actual (`order.refunded`, orden en `refunded`) | Devuelve el dinero; la suscripción puede seguir activa si no se revoca                 | La suscripción local pasa a `refunded` y el usuario a FREE de inmediato. Eventos posteriores de esa suscripción se ignoran (`ignored_refunded`), salvo una renovación: si Polar cobra un periodo nuevo (`currentPeriodEnd` posterior), vuelve a dar Pro |
+| Reembolso total de la orden de un periodo anterior                                     | Devuelve el dinero de ese periodo                                                      | No cambia el acceso (`ignored_past_period_refund`): el periodo actual ya está pagado                                                                                                                                                                    |
+| Reembolso que llega antes que la suscripción                                           | —                                                                                      | Responde 500 para que Polar lo reintente cuando la suscripción ya esté guardada                                                                                                                                                                         |
+| Reembolso parcial (`partially_refunded`)                                               | Devuelve parte del dinero                                                              | No cambia el acceso (`ignored_partial_refund`). Es un ajuste de buena voluntad                                                                                                                                                                          |
+| Disputa o chargeback                                                                   | Polar gestiona la disputa como Merchant of Record. Si se pierde, revoca la suscripción | `subscription.revoked` pasa el usuario a FREE. No hay lógica propia de disputas                                                                                                                                                                         |
+| Cancelación sin reembolso                                                              | `subscription.canceled` con `endsAt`                                                   | Conserva Pro hasta `endsAt`                                                                                                                                                                                                                             |
 
 Al reembolsar manualmente desde Polar:
 
-1. Si el reembolso es total, revocar también la suscripción en Polar para que no se renueve ni cobre de nuevo.
+1. Si el reembolso es total, revocar también la suscripción en Polar. Si no se revoca, Polar la renueva el mes siguiente, cobra y lesfin vuelve a dar Pro.
 2. Confirmar en logs un `webhook.processed` con `eventType=order.refunded` y `outcome=applied`.
 3. Confirmar `BillingSubscription.status = refunded` y `User.plan = FREE`.
 

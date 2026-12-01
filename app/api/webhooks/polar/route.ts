@@ -8,6 +8,7 @@ import {
   type PolarCustomerStateData,
   type PolarOrderData,
   type PolarSubscriptionData,
+  WARN_OUTCOMES,
   applyBillingEvent,
 } from '@/lib/polar-webhook'
 import { prisma } from '@/lib/prisma'
@@ -155,8 +156,8 @@ export async function POST(request: Request) {
       },
     })
 
-    if (outcome === 'ignored_unknown_user') {
-      billingLog('warn', 'webhook.unknown_user', {
+    if (outcome && WARN_OUTCOMES.has(outcome)) {
+      billingLog('warn', `webhook.${outcome}`, {
         correlationId,
         eventId,
         eventType: event.type,

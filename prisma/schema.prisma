@@ -240,6 +240,7 @@ model BillingSubscription {
   polarSubscriptionId  String   @unique
   productId            String
   status               String
+  currentPeriodStart   DateTime?
   currentPeriodEnd     DateTime?
   endsAt               DateTime?
   cancelAtPeriodEnd    Boolean  @default(false)
