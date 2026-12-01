@@ -354,6 +354,8 @@ export const translations = {
       cashFlowDay: 'Day {day}',
       cashFlowPlannedCumulative: 'Cumulative planned',
       cashFlowActualCumulative: 'Cumulative spent',
+      cashFlowProjected: 'Projected',
+      cashFlowProjectedCumulative: 'Projected cumulative',
       cashFlowDayThrough: 'Through day {day}',
     },
     accounts: {
@@ -1276,6 +1278,8 @@ export const translations = {
       cashFlowDay: 'Día {day}',
       cashFlowPlannedCumulative: 'Planeado acumulado',
       cashFlowActualCumulative: 'Gasto acumulado',
+      cashFlowProjected: 'Proyectado',
+      cashFlowProjectedCumulative: 'Proyectado acumulado',
       cashFlowDayThrough: 'Hasta el día {day}',
     },
     accounts: {
