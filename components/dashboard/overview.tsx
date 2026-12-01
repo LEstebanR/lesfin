@@ -265,9 +265,9 @@ export function Overview() {
       .sort((a, b) => b.amount - a.amount)
   }
 
-  // Real spending up to today, then the planned expenses still unpaid
-  // projected on top of it, so the line keeps the plan's shape instead of
-  // going flat for the rest of the month.
+  // Real spending up to today, then the planned curve shifted by the current
+  // deviation from the plan, so the line keeps the plan's shape (below it
+  // when under budget, above when over) instead of going flat.
   const cashFlowData = useMemo(() => {
     const daysInMonth = new Date(
       Date.UTC(currentYear, currentMonth, 0)

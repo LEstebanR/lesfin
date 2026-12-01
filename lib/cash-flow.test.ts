@@ -5,61 +5,51 @@ import { buildCashFlowSeries } from './cash-flow'
 const map = (entries: [number, number][]) => new Map(entries)
 
 describe('buildCashFlowSeries', () => {
-  it('keeps real spending up to today and follows the plan afterwards', () => {
-    const planned = map([
-      [1, 100],
-      [3, 50],
-      [5, 200],
-    ])
-    const actual = map([
-      [1, 120],
-      [2, 30],
-    ])
+  it('keeps real spending up to today and stops the actual line there', () => {
+    const data = buildCashFlowSeries(
+      4,
+      map([[1, 100]]),
+      map([
+        [1, 120],
+        [2, 30],
+      ]),
+      2
+    )
 
-    const data = buildCashFlowSeries(5, planned, actual, 3)
-
-    expect(data.map((p) => p.planned)).toEqual([100, 100, 150, 150, 350])
-    expect(data.map((p) => p.actual)).toEqual([
-      120,
-      150,
-      150,
-      undefined,
-      undefined,
-    ])
-    // Starts at the real total today (150), then adds today's unpaid plan (50)
-    // on day 4 and day 5's plan (200).
-    expect(data.map((p) => p.projected)).toEqual([
-      undefined,
-      undefined,
-      150,
-      200,
-      400,
-    ])
+    expect(data.map((p) => p.actual)).toEqual([120, 150, undefined, undefined])
+    expect(data[0].projected).toBeUndefined()
+    expect(data[1].projected).toBe(150)
   })
 
-  it('does not project plans that were already paid', () => {
+  it('stays below the plan, with the same shape, when under budget', () => {
+    // Plan for today is 1000 but only 19 was spent (the reported case).
+    const planned = map([
+      [1, 1000],
+      [5, 300],
+      [10, 200],
+    ])
+    const data = buildCashFlowSeries(10, planned, map([[1, 19]]), 1)
+
+    for (const point of data) {
+      expect(point.projected).toBe(point.planned - 981)
+    }
+  })
+
+  it('stays above the plan, with the same shape, when over budget', () => {
     const planned = map([
       [2, 100],
-      [4, 80],
+      [6, 400],
     ])
-    const actual = map([[2, 100]])
-
-    const data = buildCashFlowSeries(4, planned, actual, 2)
-
-    expect(data.map((p) => p.projected)).toEqual([undefined, 100, 100, 180])
-  })
-
-  it('ends at real spending plus the remaining unpaid plan', () => {
-    const planned = map([
-      [10, 300],
-      [20, 500],
-      [30, 200],
+    const actual = map([
+      [2, 100],
+      [3, 250],
     ])
-    const actual = map([[5, 40]])
+    const data = buildCashFlowSeries(8, planned, actual, 4)
 
-    const data = buildCashFlowSeries(30, planned, actual, 15)
-
-    expect(data.at(-1)?.projected).toBe(40 + 500 + 200)
+    for (const point of data.slice(3)) {
+      expect(point.projected).toBe(point.planned + 250)
+    }
+    expect(data.at(-1)?.projected).toBe(750)
   })
 
   it('has no projection when the month is not the current one', () => {
