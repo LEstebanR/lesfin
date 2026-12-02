@@ -2,8 +2,12 @@
 
 import {
   accountTypeSchema,
+  archiveAccountForUser,
   createAccountForUser,
+  deleteAccountForUser,
+  getAccountImpactForUser,
   getAccountsForUser,
+  restoreAccountForUser,
   updateAccountForUser,
   updateAccountSchema,
 } from '@/app/dashboard/accounts/domain'
@@ -78,4 +82,26 @@ export async function updateAccount(
     id,
     updateAccountSchema.parse(data)
   )
+}
+
+async function requireUserId() {
+  const session = await getServerSession()
+  if (!session) throw new Error('Not authenticated')
+  return session.user.id
+}
+
+export async function getAccountImpact(id: string) {
+  return getAccountImpactForUser(await requireUserId(), id)
+}
+
+export async function archiveAccount(id: string) {
+  return archiveAccountForUser(await requireUserId(), id)
+}
+
+export async function restoreAccount(id: string) {
+  return restoreAccountForUser(await requireUserId(), id)
+}
+
+export async function deleteAccount(id: string) {
+  return deleteAccountForUser(await requireUserId(), id)
 }

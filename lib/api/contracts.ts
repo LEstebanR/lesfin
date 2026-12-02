@@ -65,6 +65,14 @@ export type TransactionListItemDto = TransactionDto & {
   isDebtPayment: boolean
 }
 
+export type AccountImpactDto = {
+  balance: number
+  transactions: number
+  transfers: number
+  debtPayments: number
+  subscriptions: number
+}
+
 export type TransferDto = {
   id: string
   userId: string
@@ -102,7 +110,11 @@ export type OverviewDto = {
     categoryName: string
     sourceName: string | null
   })[]
-  transfers: TransferDto[]
+  /** Names come from the accounts themselves, so archived ones still show. */
+  transfers: (TransferDto & {
+    fromAccountName: string
+    toAccountName: string
+  })[]
   totalDebt: number
   totalMinimumPayment: number
 }

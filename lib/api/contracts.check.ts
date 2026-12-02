@@ -1,7 +1,10 @@
 // Compile-time only: fails `bun run typecheck` if what a domain function
 // returns (after JSON serialization) stops matching the public contract in
 // ./contracts.ts. Nothing here runs.
-import type { getAccountsForUser } from '@/app/dashboard/accounts/domain'
+import type {
+  getAccountImpactForUser,
+  getAccountsForUser,
+} from '@/app/dashboard/accounts/domain'
 import type { getCategoriesForUser } from '@/app/dashboard/categories/domain'
 import type { getOverviewDataForUser } from '@/app/dashboard/overview/domain'
 import type {
@@ -12,6 +15,7 @@ import type {
 
 import type {
   AccountDto,
+  AccountImpactDto,
   CategoryDto,
   OverviewDto,
   TransactionDto,
@@ -38,6 +42,7 @@ type Assert<T extends true> = T
 
 export type Checks = [
   Assert<Same<Wire<typeof getAccountsForUser>, AccountDto[]>>,
+  Assert<Same<Wire<typeof getAccountImpactForUser>, AccountImpactDto>>,
   Assert<Same<Wire<typeof getOverviewDataForUser>, OverviewDto>>,
   Assert<Same<Wire<typeof getTransactionsForUser>, TransactionListItemDto[]>>,
   Assert<Same<Wire<typeof createTransactionForUser>, TransactionDto>>,

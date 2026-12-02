@@ -39,6 +39,10 @@ export const updateAccountBody = z
   .partial()
   .strict()
 
+// Archive/restore carry no data, but still require a JSON body (`{}`) so
+// the content-type check in readJson applies to these POSTs too.
+export const emptyBody = z.object({}).strict()
+
 export const createTransactionBody = z.object({
   accountId: z.string().nullable().optional().default(null),
   debtId: z.string().nullable().optional().default(null),
