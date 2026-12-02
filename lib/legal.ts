@@ -6,7 +6,7 @@ import type { Language } from '@/lib/translations'
 export const LEGAL_INFO = {
   // Personal address for now; replace with a company one once it exists.
   contactEmail: 'lesteban.dev@gmail.com',
-  lastUpdated: '2026-11-14',
+  lastUpdated: '2026-12-02',
 }
 
 export const PENDING_MARKER = /(\[PENDIENTE:[^\]]*\])/
@@ -273,7 +273,9 @@ const termsEn: LegalDocument = {
       heading: 'Cancellation and refunds',
       blocks: [
         'You can cancel Pro at any time from the Plan section of the app or the billing portal. Pro stays active until the end of the period you already paid for, and then your account returns to the Free plan. Cancelling never deletes your data; items above the Free limits are kept but may become read-only.',
-        'Payments are non-refundable, except where the law requires a refund.',
+        `Payments are non-refundable, except where the law requires a refund or we choose to grant one. To ask for a refund, write to ${contactEmail}. Refunds are issued by Polar to the original payment method.`,
+        'If the payment for your current period is fully refunded, Pro ends immediately and your account returns to the Free plan. A partial refund does not change your access.',
+        'If you dispute a payment with your bank or card issuer and the payment is reversed, Polar revokes the subscription and your account returns to the Free plan.',
       ],
     },
     {
@@ -368,7 +370,9 @@ const termsEs: LegalDocument = {
       heading: 'Cancelación y reembolsos',
       blocks: [
         'Puedes cancelar Pro en cualquier momento desde la sección Plan de la app o desde el portal de facturación. Pro sigue activo hasta el final del periodo que ya pagaste y luego tu cuenta vuelve al plan Free. Cancelar nunca borra tus datos; lo que supere los límites de Free se conserva, pero puede quedar en solo lectura.',
-        'Los pagos no son reembolsables, salvo cuando la ley exija un reembolso.',
+        `Los pagos no son reembolsables, salvo cuando la ley exija un reembolso o decidamos concederlo. Para pedir un reembolso, escribe a ${contactEmail}. Polar hace el reembolso al mismo medio de pago.`,
+        'Si se reembolsa por completo el pago del periodo actual, Pro termina de inmediato y tu cuenta vuelve al plan Free. Un reembolso parcial no cambia tu acceso.',
+        'Si disputas un pago con tu banco o emisor de la tarjeta y el pago se revierte, Polar revoca la suscripción y tu cuenta vuelve al plan Free.',
       ],
     },
     {

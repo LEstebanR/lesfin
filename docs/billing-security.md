@@ -120,7 +120,7 @@ Pro se muestra públicamente solo si se cumple todo esto:
 - [x] La prueba controlada en Polar Sandbox (abajo) pasó completa y quedó anotada en el issue #3 (2026-12-02).
 - [x] El webhook de producción apunta a `https://www.lesfin.app/api/webhooks/polar` y tiene habilitados `subscription.*`, `customer.state_changed` y `order.refunded` (verificado el 2026-12-01).
 - [x] Las migraciones `billing_provider_modified_at` y `billing_current_period_start` están aplicadas en la rama `main` de Neon (verificado el 2026-12-02).
-- [ ] Los términos publicados cubren cancelación y reembolsos y coinciden con la política de este documento.
+- [x] Los términos publicados (`lib/legal.ts`, sección "Cancelación y reembolsos") cubren cancelación, reembolsos y disputas y coinciden con la política de este documento (2026-12-02).
 - [x] La organización LESFin en Polar está aprobada para cobrar y con payouts configurados (`status: active`, capacidades de cobro, renovación, reembolso y payout habilitadas; verificado el 2026-12-02).
 
 Se decidió no hacer una prueba con cobro real en producción. Por eso la configuración de producción (token, ID del producto y secreto del webhook en Vercel, firma con el secreto real, payout) se valida con la primera compra real: ver "Primera compra en producción".
