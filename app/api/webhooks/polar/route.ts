@@ -11,8 +11,13 @@ import {
   WARN_OUTCOMES,
   applyBillingEvent,
 } from '@/lib/polar-webhook'
+import {
+  PolarSignatureError,
+  isHandledPolarEvent,
+  parseHandledPolarEvent,
+  verifyPolarWebhook,
+} from '@/lib/polar-webhook-verify'
 import { prisma } from '@/lib/prisma'
-import { WebhookVerificationError, validateEvent } from '@polar-sh/sdk/webhooks'
 import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 
@@ -54,21 +59,26 @@ async function processWebhookEvent({
   if (existing) return 'duplicate' as const
 
   try {
-    await prisma.$transaction(async (tx) => {
-      await tx.billingWebhookEvent.create({
-        data: {
-          eventId,
-          eventType,
-          status: 'processing',
-          correlationId,
-        },
-      })
-      await handler(tx)
-      await tx.billingWebhookEvent.update({
-        where: { eventId },
-        data: { status: 'processed', processedAt: new Date() },
-      })
-    })
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.billingWebhookEvent.create({
+          data: {
+            eventId,
+            eventType,
+            status: 'processing',
+            correlationId,
+          },
+        })
+        await handler(tx)
+        await tx.billingWebhookEvent.update({
+          where: { eventId },
+          data: { status: 'processed', processedAt: new Date() },
+        })
+        // Polar sends several events per change at once; they wait for the
+        // user row lock in lib/polar-webhook.ts, which can exceed the 5s default.
+      },
+      { maxWait: 10_000, timeout: 15_000 }
+    )
     return 'processed' as const
   } catch (error) {
     // A concurrent retry may win the unique insert. It is safe to acknowledge
@@ -97,9 +107,9 @@ export async function POST(request: Request) {
   }
 
   const body = await request.text()
-  let event
+  let payload
   try {
-    event = validateEvent(
+    payload = verifyPolarWebhook(
       body,
       Object.fromEntries(request.headers.entries()),
       secret
@@ -110,22 +120,34 @@ export async function POST(request: Request) {
       provider: 'polar',
       errorName: safeErrorName(error),
     })
-    if (error instanceof WebhookVerificationError) {
+    if (error instanceof PolarSignatureError) {
       return jsonResponse({ error: 'Invalid signature' }, 403, correlationId)
     }
     return jsonResponse({ error: 'Invalid webhook' }, 400, correlationId)
   }
 
-  const isSubscriptionEvent = event.type.startsWith('subscription.')
-  const isCustomerStateEvent = event.type === 'customer.state_changed'
-  const isRefundEvent = event.type === 'order.refunded'
-  if (!isSubscriptionEvent && !isCustomerStateEvent && !isRefundEvent) {
+  // Events outside the billing flow (e.g. order.paid, subscription.cycled)
+  // are acknowledged without parsing their payload.
+  if (!isHandledPolarEvent(payload.type)) {
     billingLog('info', 'webhook.ignored', {
       correlationId,
       provider: 'polar',
-      eventType: event.type,
+      eventType: payload.type,
     })
     return jsonResponse({ ok: true }, 200, correlationId)
+  }
+
+  let event
+  try {
+    event = parseHandledPolarEvent({ ...payload, type: payload.type })
+  } catch (error) {
+    billingLog('warn', 'webhook.parse_failed', {
+      correlationId,
+      provider: 'polar',
+      eventType: payload.type,
+      errorName: safeErrorName(error),
+    })
+    return jsonResponse({ error: 'Invalid webhook' }, 400, correlationId)
   }
 
   const eventId = request.headers.get('webhook-id')

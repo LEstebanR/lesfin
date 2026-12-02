@@ -8,7 +8,7 @@ Este documento describe los controles y procesos para checkout, portal de billin
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Checkout manipulado para comprar otro producto o asociarlo a otro usuario | Producto y usuario se resuelven en el servidor; el cliente solo recibe la URL alojada por Polar                  | `createProCheckout` y prueba de autorización               |
 | Usuario no autenticado abre checkout, portal o cancelación                | Todas las acciones llaman `getServerSession()`                                                                   | Tests de acciones y revisión de server actions             |
-| Webhook falsificado                                                       | `validateEvent` verifica la firma sobre el body original y `POLAR_WEBHOOK_SECRET`                                | Respuesta 403 ante firma inválida                          |
+| Webhook falsificado                                                       | `verifyPolarWebhook` verifica la firma sobre el body original y `POLAR_WEBHOOK_SECRET`                           | Respuesta 403 ante firma inválida                          |
 | Webhook repetido                                                          | `BillingWebhookEvent.eventId` es único y la actualización se ejecuta dentro de una transacción                   | Reintento devuelve 200 sin repetir efectos                 |
 | Dos reintentos concurrentes                                               | Inserción única dentro de la misma transacción; el ganador aplica el efecto y el otro se reconoce como duplicado | Error `P2002` tratado como duplicado                       |
 | Evento procesado parcialmente                                             | Registro de evento y mutaciones de billing comparten transacción                                                 | Un fallo hace rollback y permite reintento                 |
@@ -43,6 +43,17 @@ El endpoint `/api/webhooks/polar` acepta eventos `subscription.*`, `customer.sta
 7. Devuelve el `x-correlation-id` en todas las respuestas del endpoint.
 
 Si una mutación falla, la transacción se revierte y el endpoint devuelve 500 para que Polar reintente. Un evento repetido devuelve 200 y no repite el efecto.
+
+### Firma de los webhooks
+
+Polar firma con dos esquemas según cuándo se generó el secreto del endpoint:
+
+- **Antes del 8 de septiembre de 2026:** el esquema original de Polar, con los bytes UTF-8 del secreto completo como clave. Es el que usa el endpoint de producción (`uses_standard_webhook_signature: false`).
+- **Desde esa fecha:** Standard Webhooks, con el secreto `whsec_…` tal cual. Lo usan los endpoints nuevos y cualquier endpoint al que se le haga **Reset Secret**.
+
+`@polar-sh/sdk` 0.x solo verifica el primer esquema, así que `lib/polar-webhook-verify.ts` prueba los dos con `standardwebhooks`, como hace el SDK 1.x. Rotar el secreto de producción ya no rompe el webhook, pero hay que actualizar `POLAR_WEBHOOK_SECRET` en Vercel en el mismo momento, porque el secreto anterior deja de funcionar de inmediato.
+
+Solo se parsean los eventos que aplica el webhook (`subscription.*` manejados, `customer.state_changed` y `order.refunded`). El resto (`order.paid`, `subscription.cycled`, etc.) se responde con 200 sin parsear.
 
 ### Eventos fuera de orden
 
