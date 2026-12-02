@@ -3,6 +3,7 @@
 import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
 import { getAccountIcon } from '@/lib/account-icons'
+import { buildCashFlowSeries } from '@/lib/cash-flow'
 import { formatMoney } from '@/lib/currency'
 import { countsAsExpense } from '@/lib/expenses'
 import {
@@ -264,44 +265,20 @@ export function Overview() {
       .sort((a, b) => b.amount - a.amount)
   }
 
+  // Real spending up to today, then the planned curve shifted by the current
+  // deviation from the plan, so the line keeps the plan's shape (below it
+  // when under budget, above when over) instead of going flat.
   const cashFlowData = useMemo(() => {
     const daysInMonth = new Date(
       Date.UTC(currentYear, currentMonth, 0)
     ).getUTCDate()
-
-    const plannedByDay = new Map<number, number>()
-    for (const item of monthBudgetItems) {
-      const day = new Date(item.date).getUTCDate()
-      plannedByDay.set(day, (plannedByDay.get(day) ?? 0) + item.amount)
-    }
-
-    const actualByDay = new Map<number, number>()
-    for (const transaction of transactions) {
-      if (!countsAsExpense(transaction)) continue
-      const date = new Date(transaction.date)
-      if (
-        date.getUTCFullYear() !== currentYear ||
-        date.getUTCMonth() + 1 !== currentMonth
-      )
-        continue
-      const day = date.getUTCDate()
-      actualByDay.set(day, (actualByDay.get(day) ?? 0) + transaction.amount)
-    }
-
-    let cumulativePlanned = 0
-    let cumulativeActual = 0
-    const data = []
-    for (let day = 1; day <= daysInMonth; day++) {
-      cumulativePlanned += plannedByDay.get(day) ?? 0
-      cumulativeActual += actualByDay.get(day) ?? 0
-      data.push({
-        day,
-        planned: cumulativePlanned,
-        actual: cumulativeActual,
-      })
-    }
-    return data
-  }, [monthBudgetItems, transactions, currentMonth, currentYear])
+    return buildCashFlowSeries(
+      daysInMonth,
+      plannedByDayThisMonth,
+      actualByDayThisMonth,
+      new Date().getDate()
+    )
+  }, [plannedByDayThisMonth, actualByDayThisMonth, currentMonth, currentYear])
 
   const cashFlowChartConfig = {
     planned: {
@@ -310,6 +287,10 @@ export function Overview() {
     },
     actual: {
       label: t('overview.cashFlowActual'),
+      color: 'var(--chart-2)',
+    },
+    projected: {
+      label: t('overview.cashFlowProjected'),
       color: 'var(--chart-2)',
     },
   } satisfies ChartConfig
@@ -715,7 +696,9 @@ export function Overview() {
                             <span className="text-muted-foreground">
                               {name === 'planned'
                                 ? t('overview.cashFlowPlannedCumulative')
-                                : t('overview.cashFlowActualCumulative')}
+                                : name === 'projected'
+                                  ? t('overview.cashFlowProjectedCumulative')
+                                  : t('overview.cashFlowActualCumulative')}
                             </span>
                             <span className="font-medium">
                               ${formatMoney(Number(value), currency)}
@@ -737,6 +720,15 @@ export function Overview() {
                     dataKey="actual"
                     type="monotone"
                     stroke="var(--color-actual)"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    dataKey="projected"
+                    type="monotone"
+                    stroke="var(--color-projected)"
+                    strokeDasharray="2 4"
+                    strokeOpacity={0.7}
                     strokeWidth={2}
                     dot={false}
                   />

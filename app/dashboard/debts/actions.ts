@@ -1,22 +1,30 @@
 'use server'
 
+import {
+  createDebtInterestChargeForUser,
+  createDebtPaymentForUser,
+  debtPaymentSchema,
+  deleteDebtInterestChargeForUser,
+  deleteDebtPaymentForUser,
+  getDebtInterestChargesForUser,
+  getDebtLedgerForUser,
+  getDebtPaymentsForUser,
+  getDebtsForUser,
+  serializeDebt,
+  updateDebtInterestChargeForUser,
+  updateDebtPaymentForUser,
+} from '@/app/dashboard/debts/domain'
 import { parseCurrencyInput, parseOptionalCurrencyInput } from '@/lib/currency'
 import {
-  type DebtPaymentPatch,
-  applyDebtPayment,
-  revertDebtPayment,
-  updateDebtPayment,
-} from '@/lib/debt-payments'
-import { FREE_LIMITS, getUserPlan, reconcileDebtLocks } from '@/lib/plan-limits'
+  INTEREST_RATE_TYPES,
+  type InterestSource,
+  MAX_INTEREST_RATE,
+  parsePercentInput,
+} from '@/lib/debt-interest'
+import { FREE_LIMITS, getUserPlan } from '@/lib/plan-limits'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from '@/lib/session'
-import {
-  optionalString,
-  positiveAmount,
-  requiredString,
-  uuidField,
-  validDate,
-} from '@/lib/validation'
+import { positiveAmount, requiredString } from '@/lib/validation'
 import { z } from 'zod'
 
 const debtTypeSchema = z.enum(['loan', 'credit_card'])
@@ -37,53 +45,35 @@ const updateDebtSchema = z.object({
   creditLimit: positiveAmount.nullable(),
 })
 
-const debtPaymentSchema = z.object({
-  debtId: uuidField,
-  accountId: uuidField,
-  amount: positiveAmount,
-  date: validDate,
-  note: optionalString,
-})
-
-const debtInterestChargeSchema = z.object({
-  debtId: uuidField,
-  amount: positiveAmount,
-  date: validDate,
-  note: optionalString,
-})
-
-export async function getDebtsForUser(userId: string) {
-  const plan = await getUserPlan(userId)
-  await reconcileDebtLocks(userId, plan)
-
-  const [debts, paidByDebt] = await Promise.all([
-    prisma.debt.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-    }),
-    prisma.debtPayment.groupBy({
-      by: ['debtId'],
-      where: { userId },
-      _sum: { amount: true },
-    }),
-  ])
-  const totalPaidByDebtId = new Map(
-    paidByDebt.map((row) => [row.debtId, Number(row._sum.amount ?? 0)])
+// The rate is a fraction (0.245 = 24.5%); it and its type go together.
+const interestTermsSchema = z
+  .object({
+    interestRate: z.number().finite().min(0).max(MAX_INTEREST_RATE).nullable(),
+    interestRateType: z.enum(INTEREST_RATE_TYPES).nullable(),
+  })
+  .refine(
+    ({ interestRate, interestRateType }) =>
+      (interestRate === null) === (interestRateType === null),
+    {
+      message: 'An interest rate needs its type, and vice versa',
+      path: ['interestRateType'],
+    }
   )
 
-  return debts.map((debt) => ({
-    ...debt,
-    originalAmount: Number(debt.originalAmount),
-    remainingBalance: Number(debt.remainingBalance),
-    minimumPayment:
-      debt.minimumPayment === null ? null : Number(debt.minimumPayment),
-    creditLimit: debt.creditLimit === null ? null : Number(debt.creditLimit),
-    // Real cumulative principal payments, distinct from remainingBalance
-    // (which also moves with interest charges and credit-card purchases) —
-    // used for the "amount paid" progress display so interest can't make it
-    // look like it was paid off.
-    totalPaid: totalPaidByDebtId.get(debt.id) ?? 0,
-  }))
+// The form sends the rate as a percentage ("24,5" or "24.5" → 0.245); an
+// empty field means no rate. NaN is left for zod to reject.
+function parseInterestTerms(formData: FormData) {
+  const rawRate = String(formData.get('interestRate') ?? '').trim()
+  const rawType = String(formData.get('interestRateType') ?? '').trim()
+  const interestRate = rawRate ? parsePercentInput(rawRate) : null
+  const terms = interestTermsSchema.parse({
+    interestRate,
+    interestRateType: interestRate === null ? null : rawType || null,
+  })
+  return {
+    ...terms,
+    accrualFrequency: terms.interestRate === null ? null : ('monthly' as const),
+  }
 }
 
 export async function getDebts() {
@@ -100,31 +90,18 @@ export async function getDebtPayments(debtId: string) {
   return getDebtPaymentsForUser(session.user.id, debtId)
 }
 
-export async function getDebtPaymentsForUser(userId: string, debtId: string) {
-  const payments = await prisma.debtPayment.findMany({
-    where: { debtId, userId },
-    orderBy: { date: 'desc' },
-  })
-
-  return payments.map((payment) => ({
-    ...payment,
-    amount: Number(payment.amount),
-  }))
-}
-
 export async function getDebtInterestCharges(debtId: string) {
   const session = await getServerSession()
   if (!session) throw new Error('Not authenticated')
 
-  const charges = await prisma.debtInterestCharge.findMany({
-    where: { debtId, userId: session.user.id },
-    orderBy: { date: 'desc' },
-  })
+  return getDebtInterestChargesForUser(session.user.id, debtId)
+}
 
-  return charges.map((charge) => ({
-    ...charge,
-    amount: Number(charge.amount),
-  }))
+export async function getDebtLedger(debtId: string) {
+  const session = await getServerSession()
+  if (!session) throw new Error('Not authenticated')
+
+  return getDebtLedgerForUser(session.user.id, debtId)
 }
 
 function parsePaymentDueDay(value: FormDataEntryValue | null): number | null {
@@ -168,6 +145,7 @@ export async function createDebt(formData: FormData) {
         ? parseOptionalCurrencyInput(formData.get('creditLimit'))
         : null,
   })
+  const interestTerms = parseInterestTerms(formData)
 
   const debt = await prisma.debt.create({
     data: {
@@ -179,17 +157,11 @@ export async function createDebt(formData: FormData) {
       minimumPayment,
       paymentDueDay,
       creditLimit,
+      ...interestTerms,
     },
   })
 
-  return {
-    ...debt,
-    originalAmount: Number(debt.originalAmount),
-    remainingBalance: Number(debt.remainingBalance),
-    minimumPayment:
-      debt.minimumPayment === null ? null : Number(debt.minimumPayment),
-    creditLimit: debt.creditLimit === null ? null : Number(debt.creditLimit),
-  }
+  return serializeDebt(debt)
 }
 
 export async function updateDebt(id: string, formData: FormData) {
@@ -212,6 +184,7 @@ export async function updateDebt(id: string, formData: FormData) {
           ? parseOptionalCurrencyInput(formData.get('creditLimit'))
           : null,
     })
+  const interestTerms = parseInterestTerms(formData)
 
   const debt = await prisma.$transaction(async (tx) => {
     const updated = await tx.debt.update({
@@ -221,6 +194,7 @@ export async function updateDebt(id: string, formData: FormData) {
         minimumPayment,
         paymentDueDay,
         creditLimit,
+        ...interestTerms,
       },
     })
 
@@ -235,14 +209,7 @@ export async function updateDebt(id: string, formData: FormData) {
     return updated
   })
 
-  return {
-    ...debt,
-    originalAmount: Number(debt.originalAmount),
-    remainingBalance: Number(debt.remainingBalance),
-    minimumPayment:
-      debt.minimumPayment === null ? null : Number(debt.minimumPayment),
-    creditLimit: debt.creditLimit === null ? null : Number(debt.creditLimit),
-  }
+  return serializeDebt(debt)
 }
 
 export async function deleteDebt(id: string) {
@@ -272,37 +239,12 @@ export async function createDebtPayment(formData: FormData) {
   return createDebtPaymentForUser(session.user.id, input)
 }
 
-// Shared by the dashboard and the MCP server, so a payment recorded from
-// either place updates the debt and counts toward totalPaid the same way.
-export async function createDebtPaymentForUser(
-  userId: string,
-  input: z.input<typeof debtPaymentSchema>
-) {
-  const parsed = debtPaymentSchema.parse(input)
-  const payment = await prisma.$transaction((tx) =>
-    applyDebtPayment(tx, userId, parsed)
-  )
-
-  return { ...payment, amount: Number(payment.amount) }
-}
-
 export async function deleteDebtPayment(id: string) {
   const session = await getServerSession()
   if (!session) throw new Error('Not authenticated')
 
   await deleteDebtPaymentForUser(session.user.id, id)
 }
-
-export async function deleteDebtPaymentForUser(userId: string, id: string) {
-  await prisma.$transaction((tx) => revertDebtPayment(tx, userId, id))
-}
-
-const debtPaymentPatchSchema = z.object({
-  accountId: uuidField.optional(),
-  amount: positiveAmount.optional(),
-  date: validDate.optional(),
-  note: optionalString,
-})
 
 export async function editDebtPayment(id: string, formData: FormData) {
   const session = await getServerSession()
@@ -316,58 +258,38 @@ export async function editDebtPayment(id: string, formData: FormData) {
   })
 }
 
-// Only the fields present in the patch change; for note, sending null (or an
-// empty string) clears it while leaving it out keeps the current one.
-export async function updateDebtPaymentForUser(
-  userId: string,
-  id: string,
-  patch: DebtPaymentPatch
-) {
-  const parsed = debtPaymentPatchSchema.parse(patch)
-  const cleanPatch: DebtPaymentPatch = {
-    ...(parsed.accountId !== undefined && { accountId: parsed.accountId }),
-    ...(parsed.amount !== undefined && { amount: parsed.amount }),
-    ...(parsed.date !== undefined && { date: parsed.date }),
-    ...('note' in patch && { note: parsed.note }),
-  }
-  const payment = await prisma.$transaction((tx) =>
-    updateDebtPayment(tx, userId, id, cleanPatch)
-  )
-
-  return { ...payment, amount: Number(payment.amount) }
-}
-
 export async function createDebtInterestCharge(formData: FormData) {
   const session = await getServerSession()
   if (!session) throw new Error('Not authenticated')
 
-  const { debtId, amount, date, note } = debtInterestChargeSchema.parse({
-    debtId: formData.get('debtId'),
+  return createDebtInterestChargeForUser(session.user.id, {
+    debtId: formData.get('debtId') as string,
     amount: parseCurrencyInput(formData.get('amount')),
     date: new Date(formData.get('date') as string),
-    note: formData.get('note'),
+    source: ((formData.get('source') as string | null) || undefined) as
+      | InterestSource
+      | undefined,
+    note: formData.get('note') as string | null,
   })
+}
 
-  const charge = await prisma.$transaction(async (tx) => {
-    await tx.debt.findFirstOrThrow({
-      where: { id: debtId, userId: session.user.id },
-    })
+export async function editDebtInterestCharge(id: string, formData: FormData) {
+  const session = await getServerSession()
+  if (!session) throw new Error('Not authenticated')
 
-    await tx.debt.update({
-      where: { id: debtId },
-      data: { remainingBalance: { increment: amount } },
-    })
-
-    return tx.debtInterestCharge.create({
-      data: {
-        debtId,
-        userId: session.user.id,
-        amount,
-        date,
-        note,
-      },
-    })
+  return updateDebtInterestChargeForUser(session.user.id, id, {
+    amount: parseCurrencyInput(formData.get('amount')),
+    date: new Date(formData.get('date') as string),
+    source: ((formData.get('source') as string | null) || undefined) as
+      | InterestSource
+      | undefined,
+    note: (formData.get('note') as string | null) ?? null,
   })
+}
 
-  return { ...charge, amount: Number(charge.amount) }
+export async function deleteDebtInterestCharge(id: string) {
+  const session = await getServerSession()
+  if (!session) throw new Error('Not authenticated')
+
+  await deleteDebtInterestChargeForUser(session.user.id, id)
 }
