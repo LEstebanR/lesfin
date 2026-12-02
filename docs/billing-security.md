@@ -117,12 +117,13 @@ Un usuario tiene una sola fila en `BillingSubscription`: la suscripción que hoy
 
 Pro se muestra públicamente solo si se cumple todo esto:
 
-- [ ] La prueba controlada en producción (abajo) pasó completa y quedó anotada con fecha en el issue #3.
-- [ ] El webhook de producción apunta a `https://www.lesfin.app/api/webhooks/polar`, tiene habilitados `subscription.*`, `customer.state_changed` y `order.refunded`, y su última entrega respondió 200.
-- [ ] La migración `billing_provider_modified_at` está aplicada en la rama `main` de Neon.
+- [x] La prueba controlada en Polar Sandbox (abajo) pasó completa y quedó anotada en el issue #3 (2026-12-02).
+- [x] El webhook de producción apunta a `https://www.lesfin.app/api/webhooks/polar` y tiene habilitados `subscription.*`, `customer.state_changed` y `order.refunded` (verificado el 2026-12-01).
+- [x] Las migraciones `billing_provider_modified_at` y `billing_current_period_start` están aplicadas en la rama `main` de Neon (verificado el 2026-12-02).
 - [ ] Los términos publicados cubren cancelación y reembolsos y coinciden con la política de este documento.
 - [ ] La organización LESFin en Polar está aprobada para cobrar y con payouts configurados.
-- [ ] La primera conciliación (aunque sea con solo la prueba controlada) cuadra.
+
+Se decidió no hacer una prueba con cobro real en producción. Por eso la configuración de producción (token, ID del producto y secreto del webhook en Vercel, firma con el secreto real, payout) se valida con la primera compra real: ver "Primera compra en producción".
 
 ### Pausar nuevas altas
 
@@ -134,19 +135,32 @@ En orden, de menor a mayor impacto:
 
 Para reanudar, se revierte el paso aplicado y se confirma un checkout de prueba.
 
-## Prueba controlada en producción
+## Prueba controlada en Polar Sandbox
 
-La hace una persona con una cuenta propia que **no** sea ADMIN (los ADMIN siempre son Pro). Usa una tarjeta real y se reembolsa al final.
+Se hizo el 2026-12-02 (resultado en el issue #3). Para repetirla:
 
-- [ ] Iniciar sesión en `https://www.lesfin.app` con la cuenta de prueba y confirmar que el plan es Free.
-- [ ] Abrir el upgrade a Pro y completar el checkout de Polar.
-- [ ] Confirmar en Polar que el webhook `subscription.created`/`subscription.active` respondió 200.
-- [ ] Confirmar en lesfin que la cuenta es Pro y que `BillingSubscription` tiene `status = active` y `providerModifiedAt` con valor.
-- [ ] Cancelar desde el portal de billing. Confirmar `cancelAtPeriodEnd = true` y que Pro sigue hasta `endsAt`.
-- [ ] Reembolsar la orden completa desde Polar y revocar la suscripción.
-- [ ] Confirmar el log `webhook.processed` con `eventType=order.refunded` y `outcome=applied`, `BillingSubscription.status = refunded` y `User.plan = FREE`.
-- [ ] Revisar que no haya filas en `BillingWebhookEvent` con estado distinto de `processed`.
-- [ ] Anotar en el issue #3 la fecha, los IDs de suscripción y orden y el resultado de cada paso.
+1. Levantar la app en local con `bun dev` en el puerto 3000. Fuera de producción, `lib/polar.ts` usa el sandbox; `POLAR_ACCESS_TOKEN` y `POLAR_PRO_PRODUCT_ID` del `.env` deben ser del sandbox.
+2. Exponer el webhook: `polar webhook listen 3000/api/webhooks/polar` (CLI de Polar, imprime el secreto a usar), o un túnel (`cloudflared tunnel --url http://localhost:3000`) más un endpoint de webhook en el sandbox apuntando a `<túnel>/api/webhooks/polar`. Verificar antes que el túnel llega a lesfin y no a otra app que use el puerto.
+3. Poner el secreto del endpoint en `POLAR_WEBHOOK_SECRET` del `.env`.
+4. Con una cuenta que **no** sea ADMIN (los ADMIN siempre son Pro), y sin cookies de otra app en `localhost`:
+   - [ ] Confirmar que el plan es Free. Si Polar dice que ya hay una suscripción activa, revocar la del sandbox primero.
+   - [ ] Completar el checkout con la tarjeta `4242 4242 4242 4242`.
+   - [ ] Confirmar `BillingSubscription.status = active`, `providerModifiedAt` y `currentPeriodStart` con valor, y `User.plan = PRO`.
+   - [ ] Cancelar desde la app. Confirmar `cancelAtPeriodEnd = true` y que Pro sigue hasta `endsAt`.
+   - [ ] Reembolsar la orden completa desde Polar. Confirmar `outcome=applied` para `order.refunded`, `BillingSubscription.status = refunded` y `User.plan = FREE`.
+   - [ ] Revisar que no haya filas en `BillingWebhookEvent` con estado distinto de `processed`.
+5. Borrar el endpoint de prueba del sandbox y restaurar el `.env`.
+
+## Primera compra en producción
+
+Como no hubo prueba con cobro real, la primera compra real se revisa a mano en cuanto ocurra:
+
+- [ ] En Polar Production, la entrega del webhook respondió 200 (si responde 403, revisar `POLAR_WEBHOOK_SECRET` en Vercel).
+- [ ] En la rama `main` de Neon, la `BillingSubscription` del usuario está `active` y su `User.plan` es PRO.
+- [ ] No hay filas en `BillingWebhookEvent` con estado distinto de `processed`.
+- [ ] El monto aparece en el siguiente payout (ver "Conciliación mensual").
+
+Si algo falla, pausar nuevas altas (arriba) y seguir el runbook.
 
 ## Runbook de incidente
 
