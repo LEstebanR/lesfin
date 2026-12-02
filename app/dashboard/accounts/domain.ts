@@ -289,3 +289,23 @@ export async function deleteAccountForUser(
     return { ok: true } as const
   })
 }
+
+// User-facing text for each lifecycle refusal, for callers that surface it
+// directly (the mobile API). The web UI maps the code to its own copy.
+export const ACCOUNT_LIFECYCLE_MESSAGES: Record<AccountLifecycleError, string> =
+  {
+    already_archived: 'This account is already archived.',
+    not_archived: 'This account is not archived.',
+    last_active_account:
+      "You can't archive or delete your only active account.",
+    plan_limit: `Free plan is limited to ${FREE_LIMITS.accounts} active accounts. Archive another one or upgrade to Pro to restore it.`,
+    has_history:
+      "This account has movements, transfers or debt payments and can't be deleted. Archive it instead.",
+  }
+
+// Turns a refused lifecycle result into a BusinessRuleError (422 in the API).
+export function throwIfRefused(result: AccountActionResult) {
+  if (!result.ok) {
+    throw new BusinessRuleError(ACCOUNT_LIFECYCLE_MESSAGES[result.error])
+  }
+}

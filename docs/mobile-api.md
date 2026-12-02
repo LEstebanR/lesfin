@@ -62,25 +62,41 @@ Every non-2xx response has the same body:
 
 ## Endpoints
 
-| Method | Path                       | Body / query                               | Response                                                   |
-| ------ | -------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| GET    | `/api/v1/overview`         | —                                          | `OverviewDto`                                              |
-| GET    | `/api/v1/accounts`         | —                                          | `AccountDto[]` (includes archived; filter on `isArchived`) |
-| POST   | `/api/v1/accounts`         | `CreateAccountBody`                        | `AccountDto`                                               |
-| PATCH  | `/api/v1/accounts/:id`     | `UpdateAccountBody`                        | `AccountDto`                                               |
-| GET    | `/api/v1/categories`       | `?type=income\|expense`                    | `CategoryDto[]`                                            |
-| GET    | `/api/v1/transactions`     | `?year&month&accountId` (month needs year) | `TransactionListItemDto[]`                                 |
-| POST   | `/api/v1/transactions`     | `CreateTransactionBody`                    | `TransactionDto`                                           |
-| PATCH  | `/api/v1/transactions/:id` | `UpdateTransactionBody`                    | `TransactionDto`                                           |
-| DELETE | `/api/v1/transactions/:id` | —                                          | `204`                                                      |
-| GET    | `/api/v1/transfers`        | `?year&month`                              | `TransferDto[]`                                            |
-| POST   | `/api/v1/transfers`        | `CreateTransferBody`                       | `TransferDto`                                              |
-| PATCH  | `/api/v1/transfers/:id`    | `UpdateTransferBody`                       | `TransferDto`                                              |
-| DELETE | `/api/v1/transfers/:id`    | —                                          | `204`                                                      |
+| Method | Path                           | Body / query                               | Response                                                   |
+| ------ | ------------------------------ | ------------------------------------------ | ---------------------------------------------------------- |
+| GET    | `/api/v1/overview`             | —                                          | `OverviewDto`                                              |
+| GET    | `/api/v1/accounts`             | —                                          | `AccountDto[]` (includes archived; filter on `isArchived`) |
+| POST   | `/api/v1/accounts`             | `CreateAccountBody`                        | `AccountDto`                                               |
+| PATCH  | `/api/v1/accounts/:id`         | `UpdateAccountBody`                        | `AccountDto`                                               |
+| DELETE | `/api/v1/accounts/:id`         | —                                          | `204`                                                      |
+| GET    | `/api/v1/accounts/:id/impact`  | —                                          | `AccountImpactDto`                                         |
+| POST   | `/api/v1/accounts/:id/archive` | `{}`                                       | `204`                                                      |
+| POST   | `/api/v1/accounts/:id/restore` | `{}`                                       | `204`                                                      |
+| GET    | `/api/v1/categories`           | `?type=income\|expense`                    | `CategoryDto[]`                                            |
+| GET    | `/api/v1/transactions`         | `?year&month&accountId` (month needs year) | `TransactionListItemDto[]`                                 |
+| POST   | `/api/v1/transactions`         | `CreateTransactionBody`                    | `TransactionDto`                                           |
+| PATCH  | `/api/v1/transactions/:id`     | `UpdateTransactionBody`                    | `TransactionDto`                                           |
+| DELETE | `/api/v1/transactions/:id`     | —                                          | `204`                                                      |
+| GET    | `/api/v1/transfers`            | `?year&month`                              | `TransferDto[]`                                            |
+| POST   | `/api/v1/transfers`            | `CreateTransferBody`                       | `TransferDto`                                              |
+| PATCH  | `/api/v1/transfers/:id`        | `UpdateTransferBody`                       | `TransferDto`                                              |
+| DELETE | `/api/v1/transfers/:id`        | —                                          | `204`                                                      |
 
 Accounts and credit cards with `lockedByPlan: true` can't be the source of a
-new or edited transaction/transfer (422). A `subcategoryId` must be yours and
-belong to the given `categoryId` (404 otherwise).
+new or edited transaction/transfer (422).
+
+Account lifecycle (same rules as the web, all refusals are 422):
+
+- **Archive** hides the account from totals and the Free plan count and keeps
+  its history. Your only active account can't be archived. Archived accounts
+  can't receive new transactions, transfers, debt payments or subscriptions;
+  editing an existing movement may keep its archived account.
+- **Restore** needs a free slot on the Free plan (fewer than 2 active accounts).
+- **Delete** is permanent and only allowed when the account has no
+  transactions, transfers or debt payments (archive it otherwise) and is not
+  your only active account. Linked subscriptions are unlinked.
+- `GET …/impact` returns the balance and counts to show before confirming. A `subcategoryId` must be yours and
+  belong to the given `categoryId` (404 otherwise).
 
 Transactions mirroring a debt payment can't be edited/deleted here (422);
 change them from the debt.
