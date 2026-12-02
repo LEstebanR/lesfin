@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client'
 
 export type BillingTx = Pick<
   Prisma.TransactionClient,
-  'user' | 'billingSubscription'
+  'user' | 'billingSubscription' | '$queryRaw'
 >
 
 export type PolarSubscriptionData = {
@@ -11,9 +11,12 @@ export type PolarSubscriptionData = {
   customerId: string
   productId: string
   status: string
+  currentPeriodStart?: Date | null
   currentPeriodEnd?: Date | null
   endsAt?: Date | null
   cancelAtPeriodEnd?: boolean
+  createdAt?: Date | null
+  modifiedAt?: Date | null
   customer?: { externalId?: string | null }
   metadata?: { userId?: string | null }
 }
@@ -26,10 +29,50 @@ export type PolarCustomerStateData = {
   >
 }
 
+export type PolarOrderData = {
+  id: string
+  status: string
+  productId?: string | null
+  subscriptionId?: string | null
+  createdAt?: Date | null
+  modifiedAt?: Date | null
+}
+
 export type BillingEventResult =
   | 'applied'
   | 'ignored_product'
   | 'ignored_unknown_user'
+  | 'ignored_unknown_subscription'
+  | 'ignored_stale'
+  | 'ignored_refunded'
+  | 'ignored_partial_refund'
+  | 'ignored_past_period_refund'
+  | 'ignored_superseded'
+
+// Outcomes that skip something a person may need to look at.
+export const WARN_OUTCOMES: ReadonlySet<BillingEventResult> = new Set([
+  'ignored_unknown_user',
+  'ignored_refunded',
+  'ignored_superseded',
+])
+
+// Thrown to roll back the transaction and answer 500, so Polar retries the
+// delivery later (e.g. a refund that arrives before its subscription).
+export class BillingRetryError extends Error {
+  name = 'BillingRetryError'
+}
+
+// Local status for a subscription whose current period was fully refunded.
+// Later events of the same Polar subscription only restore access when they
+// start a new paid period (a renewal after the refund).
+export const REFUNDED_STATUS = 'refunded'
+
+// An empty customer state is ignored for this long after the last applied
+// subscription event, because it may have been computed before that event.
+export const CUSTOMER_STATE_GRACE_MS = 10 * 60 * 1000
+
+// Renewal orders are created around the start of their period.
+const PERIOD_START_TOLERANCE_MS = 24 * 60 * 60 * 1000
 
 // lesfin always sends metadata.userId when it creates a checkout. The customer
 // externalId may belong to another app that shared the Polar organization, so
@@ -40,9 +83,125 @@ export function resolveBillingUserId(
   return data.metadata?.userId ?? data.customer?.externalId ?? null
 }
 
-async function userExists(tx: BillingTx, id: string) {
-  const user = await tx.user.findUnique({ where: { id }, select: { id: true } })
-  return user !== null
+function providerTimestamp(data: {
+  createdAt?: Date | null
+  modifiedAt?: Date | null
+}) {
+  return data.modifiedAt ?? data.createdAt ?? null
+}
+
+// An event is stale when Polar already reported a newer state for the same
+// subscription. Events without a timestamp cannot be compared and are applied.
+export function isStaleEvent(
+  incoming: Date | null,
+  stored: Date | null | undefined
+) {
+  return incoming !== null && stored != null && incoming < stored
+}
+
+// Locks the user row until the transaction ends, so two deliveries for the
+// same user are applied one after the other and the stale check holds.
+// Returns false when the user does not exist.
+async function lockUser(tx: BillingTx, id: string) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "user" WHERE id = ${id} FOR UPDATE
+  `
+  return rows.length > 0
+}
+
+async function applyRefund(
+  tx: BillingTx,
+  order: PolarOrderData,
+  productId: string | undefined
+): Promise<BillingEventResult> {
+  if (order.productId && order.productId !== productId) return 'ignored_product'
+  // Policy: only a full refund removes access. A partial refund is a goodwill
+  // adjustment and the subscription keeps its current entitlement.
+  if (order.status !== 'refunded') return 'ignored_partial_refund'
+  // One-time orders do not grant Pro.
+  if (!order.subscriptionId) return 'ignored_unknown_subscription'
+
+  const found = await tx.billingSubscription.findUnique({
+    where: { polarSubscriptionId: order.subscriptionId },
+    select: { userId: true },
+  })
+  // The subscription event may not have been applied yet. Retry instead of
+  // acknowledging, or the refund would be lost.
+  if (!found) {
+    throw new BillingRetryError('Refunded subscription is not stored yet')
+  }
+  await lockUser(tx, found.userId)
+  const existing = await tx.billingSubscription.findUnique({
+    where: { polarSubscriptionId: order.subscriptionId },
+    select: {
+      userId: true,
+      productId: true,
+      currentPeriodStart: true,
+      providerModifiedAt: true,
+    },
+  })
+  if (!existing) {
+    throw new BillingRetryError('Refunded subscription was replaced')
+  }
+  if (existing.productId !== productId) return 'ignored_product'
+
+  // Refunding the order of a past period does not remove access to the
+  // current one, which is already paid.
+  const orderedAt = order.createdAt ?? null
+  if (
+    orderedAt &&
+    existing.currentPeriodStart &&
+    orderedAt.getTime() <
+      existing.currentPeriodStart.getTime() - PERIOD_START_TOLERANCE_MS
+  ) {
+    return 'ignored_past_period_refund'
+  }
+
+  const refundedAt = providerTimestamp(order)
+  const stored = existing.providerModifiedAt
+  await tx.billingSubscription.update({
+    where: { polarSubscriptionId: order.subscriptionId },
+    data: {
+      status: REFUNDED_STATUS,
+      providerModifiedAt:
+        refundedAt && (!stored || refundedAt > stored) ? refundedAt : stored,
+    },
+  })
+  await tx.user.update({
+    where: { id: existing.userId },
+    data: { plan: 'FREE' },
+  })
+  return 'applied'
+}
+
+async function applyEmptyCustomerState(
+  tx: BillingTx,
+  userId: string,
+  now: Date
+): Promise<BillingEventResult> {
+  const local = await tx.billingSubscription.findUnique({
+    where: { userId },
+    select: { status: true, endsAt: true, providerModifiedAt: true },
+  })
+  if (local && hasProAccess(local, now)) {
+    // Customer state has no timestamp to compare. Right after a subscription
+    // event it may describe the state before that event, so it is ignored for
+    // a short while. After that, Polar is the source of truth: this is the
+    // safety net when a terminal subscription.* delivery was lost.
+    const lastApplied = local.providerModifiedAt?.getTime()
+    if (
+      lastApplied !== undefined &&
+      now.getTime() - lastApplied < CUSTOMER_STATE_GRACE_MS
+    ) {
+      return 'ignored_stale'
+    }
+    await tx.billingSubscription.update({
+      where: { userId },
+      data: { status: 'canceled', endsAt: now, cancelAtPeriodEnd: false },
+    })
+  }
+  await tx.user.update({ where: { id: userId }, data: { plan: 'FREE' } })
+  return 'applied'
 }
 
 export async function applyBillingEvent(
@@ -51,12 +210,18 @@ export async function applyBillingEvent(
     eventType,
     data,
     productId,
+    now = new Date(),
   }: {
     eventType: string
-    data: PolarSubscriptionData | PolarCustomerStateData
+    data: PolarSubscriptionData | PolarCustomerStateData | PolarOrderData
     productId: string | undefined
+    now?: Date
   }
 ): Promise<BillingEventResult> {
+  if (eventType === 'order.refunded') {
+    return applyRefund(tx, data as PolarOrderData, productId)
+  }
+
   let subscription: PolarSubscriptionData
 
   if (eventType === 'customer.state_changed') {
@@ -65,14 +230,10 @@ export async function applyBillingEvent(
       (item) => item.productId === productId
     )
     if (!active) {
-      if (!state.externalId || !(await userExists(tx, state.externalId))) {
+      if (!state.externalId || !(await lockUser(tx, state.externalId))) {
         return 'ignored_unknown_user'
       }
-      await tx.user.update({
-        where: { id: state.externalId },
-        data: { plan: 'FREE' },
-      })
-      return 'applied'
+      return applyEmptyCustomerState(tx, state.externalId, now)
     }
     subscription = {
       ...active,
@@ -86,24 +247,64 @@ export async function applyBillingEvent(
   if (subscription.productId !== productId) return 'ignored_product'
 
   const userId = resolveBillingUserId(subscription)
-  if (!userId || !(await userExists(tx, userId))) return 'ignored_unknown_user'
+  if (!userId || !(await lockUser(tx, userId))) return 'ignored_unknown_user'
+
+  // A user has a single BillingSubscription row: the subscription that
+  // currently defines their access. A different Polar subscription (e.g. a
+  // purchase after a refund) replaces it unless it is older or would remove
+  // access that the current one still grants.
+  const existing = await tx.billingSubscription.findUnique({
+    where: { userId },
+    select: {
+      polarSubscriptionId: true,
+      status: true,
+      currentPeriodEnd: true,
+      endsAt: true,
+      providerModifiedAt: true,
+    },
+  })
+  const sameSubscription = existing?.polarSubscriptionId === subscription.id
+  const modifiedAt = providerTimestamp(subscription)
+  if (isStaleEvent(modifiedAt, existing?.providerModifiedAt)) {
+    return 'ignored_stale'
+  }
 
   const endsAt = subscription.endsAt ?? null
+  const currentPeriodEnd = subscription.currentPeriodEnd ?? null
   const pro =
     eventType !== 'subscription.revoked' &&
-    hasProAccess({ status: subscription.status, endsAt })
+    hasProAccess({ status: subscription.status, endsAt }, now)
+
+  if (sameSubscription && existing.status === REFUNDED_STATUS) {
+    // Only a new paid period (a renewal after the refund) restores access.
+    const renewed =
+      pro &&
+      currentPeriodEnd !== null &&
+      (existing.currentPeriodEnd === null ||
+        currentPeriodEnd > existing.currentPeriodEnd)
+    if (!renewed && eventType !== 'subscription.revoked') {
+      return 'ignored_refunded'
+    }
+  }
+  if (existing && !sameSubscription && !pro && hasProAccess(existing, now)) {
+    return 'ignored_superseded'
+  }
   const fields = {
+    polarSubscriptionId: subscription.id,
     polarCustomerId: subscription.customerId,
     productId: subscription.productId,
     status: subscription.status,
-    currentPeriodEnd: subscription.currentPeriodEnd ?? null,
+    currentPeriodStart: subscription.currentPeriodStart ?? null,
+    currentPeriodEnd,
     endsAt,
     cancelAtPeriodEnd: subscription.cancelAtPeriodEnd ?? false,
+    // Replacing the row must not keep the previous subscription's timestamp.
+    providerModifiedAt: modifiedAt ?? (sameSubscription ? undefined : null),
   }
 
   await tx.billingSubscription.upsert({
-    where: { polarSubscriptionId: subscription.id },
-    create: { userId, polarSubscriptionId: subscription.id, ...fields },
+    where: { userId },
+    create: { userId, ...fields },
     update: fields,
   })
   await tx.user.update({

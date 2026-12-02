@@ -6,6 +6,7 @@ import {
   safeErrorName,
 } from '@/lib/billing-observability'
 import { getAppUrl, getPolarClient } from '@/lib/polar'
+import { REFUNDED_STATUS } from '@/lib/polar-webhook'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from '@/lib/session'
 
@@ -94,10 +95,16 @@ export async function cancelProSubscription() {
       polarCustomerId: true,
       polarSubscriptionId: true,
       cancelAtPeriodEnd: true,
+      status: true,
     },
   })
   if (!billing?.polarCustomerId || !billing.polarSubscriptionId) {
     throw new Error('No active Polar subscription found')
+  }
+  // A refunded subscription has no access left to cancel, and writing Polar's
+  // status here would overwrite the refund and restore Pro.
+  if (billing.status === REFUNDED_STATUS) {
+    throw new Error('Subscription was refunded')
   }
   if (billing.cancelAtPeriodEnd) {
     return { cancelAtPeriodEnd: true }
@@ -113,13 +120,26 @@ export async function cancelProSubscription() {
       { id: billing.polarSubscriptionId }
     )
 
-  await prisma.billingSubscription.update({
-    where: { userId: session.user.id },
+  // Same rules as the webhook: skip the write if a newer Polar state was
+  // already stored or the subscription was refunded or replaced meanwhile.
+  const modifiedAt = subscription.modifiedAt ?? subscription.createdAt
+  await prisma.billingSubscription.updateMany({
+    where: {
+      userId: session.user.id,
+      polarSubscriptionId: billing.polarSubscriptionId,
+      status: { not: REFUNDED_STATUS },
+      OR: [
+        { providerModifiedAt: null },
+        { providerModifiedAt: { lte: modifiedAt } },
+      ],
+    },
     data: {
       status: subscription.status,
+      currentPeriodStart: subscription.currentPeriodStart,
       currentPeriodEnd: subscription.currentPeriodEnd,
       endsAt: subscription.endsAt,
       cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+      providerModifiedAt: modifiedAt,
     },
   })
 
