@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "prisma migrate deploy && next build",
+    "build": "sh scripts/vercel-build.sh",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",

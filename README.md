@@ -122,4 +122,6 @@ La aplicación web se despliega en [Vercel](https://vercel.com/) con el director
 bun run build
 ```
 
+`bun run build` ejecuta `scripts/vercel-build.sh`: corre `prisma migrate deploy` solo cuando `VERCEL_ENV=production` y luego `next build`. Los previews y los builds locales nunca migran, así que una migración de un PR llega a la base de producción únicamente al mergearse y desplegarse en producción.
+
 La aplicación mobile no forma parte del build de Next.js.
