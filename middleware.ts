@@ -1,9 +1,6 @@
+import { htmlLangForPath, isAuthenticatedEntry } from '@/lib/locale-routes'
 import { getSessionCookie } from 'better-auth/cookies'
 import { type NextRequest, NextResponse } from 'next/server'
-
-function htmlLang(pathname: string) {
-  return /^\/blog\/es(?:\/|$)/.test(pathname) ? 'es' : 'en'
-}
 
 function isDashboard(pathname: string) {
   return pathname === '/dashboard' || pathname.startsWith('/dashboard/')
@@ -20,15 +17,12 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  if (
-    sessionCookie &&
-    (pathname === '/' || pathname === '/login' || pathname === '/signup')
-  ) {
+  if (sessionCookie && isAuthenticatedEntry(pathname)) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
   const requestHeaders = new Headers(request.headers)
-  requestHeaders.set('x-html-lang', htmlLang(pathname))
+  requestHeaders.set('x-html-lang', htmlLangForPath(pathname))
 
   return NextResponse.next({
     request: { headers: requestHeaders },

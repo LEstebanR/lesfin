@@ -14,6 +14,7 @@ import { LanguageToggle } from '@/components/ui/language-toggle'
 import { Logo } from '@/components/ui/logo'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { authClient } from '@/lib/auth-client'
+import { homeHref } from '@/lib/locale-routes'
 import { AvatarFallback } from '@radix-ui/react-avatar'
 import { LogIn, LogOut, MenuIcon, UserPlus } from 'lucide-react'
 import Link from 'next/link'
@@ -93,13 +94,17 @@ function DashboardHeaderContent({ user }: { user?: HeaderUser | null }) {
   )
 }
 
+function isLandingPath(path?: string) {
+  return path === '/' || path === '/es'
+}
+
 function LandingHeaderContent() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
 
   return (
     <header className="bg-background sticky top-0 z-50 flex h-14 w-full items-center justify-between border-b px-4">
       <div className="gap-4w-full mx-auto flex w-full border-spacing-7 items-center justify-between md:w-8/12">
-        <Link className="cursor-pointer" href="/">
+        <Link className="cursor-pointer" href={homeHref(language)}>
           <Logo />
         </Link>
         <div className="hidden items-center gap-4 md:flex">
@@ -153,7 +158,7 @@ function LandingHeaderContent() {
 export function Header(props: { user?: HeaderUser | null; path?: string }) {
   return (
     <Suspense fallback={<div className="h-14 w-full border-b" />}>
-      {props.path === '/' ? (
+      {isLandingPath(props.path) ? (
         <LandingHeaderContent />
       ) : (
         <DashboardHeaderContent user={props.user} />

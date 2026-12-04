@@ -11,14 +11,15 @@ import {
 import { GoogleSignInButton } from '@/components/ui/google-sign-in-button'
 import { LegalNotice } from '@/components/ui/legal-notice'
 import { Logo } from '@/components/ui/logo'
+import { homeHref } from '@/lib/locale-routes'
 import Link from 'next/link'
 
 export default function Signup() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
 
   return (
     <div className="mx-auto mt-24 flex w-full flex-col items-center gap-4 px-4">
-      <Link href="/" className="cursor-pointer">
+      <Link href={homeHref(language)} className="cursor-pointer">
         <Logo />
       </Link>
       <Card className="flex w-full flex-col md:w-4/12">

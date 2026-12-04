@@ -1,4 +1,9 @@
 import { blogAlternates, getAllPostsMeta } from '@/lib/blog'
+import {
+  absoluteLanguageAlternates,
+  blogIndexLanguageAlternates,
+  homeLanguageAlternates,
+} from '@/lib/locale-routes'
 import { siteUrl } from '@/lib/site'
 import type { MetadataRoute } from 'next'
 
@@ -23,8 +28,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   })
 
+  const homeLanguages = absoluteLanguageAlternates(siteUrl, {
+    ...homeLanguageAlternates,
+  })
+  const blogLanguages = absoluteLanguageAlternates(siteUrl, {
+    ...blogIndexLanguageAlternates,
+  })
+
   return [
-    { url: siteUrl, lastModified, changeFrequency: 'monthly', priority: 1 },
+    {
+      url: siteUrl,
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 1,
+      alternates: { languages: homeLanguages },
+    },
+    {
+      url: `${siteUrl}/es`,
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.9,
+      alternates: { languages: homeLanguages },
+    },
     ...['/privacy', '/terms'].map((path) => ({
       url: `${siteUrl}${path}`,
       lastModified,
@@ -42,6 +67,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: 'weekly',
       priority: 0.8,
+      alternates: { languages: blogLanguages },
+    },
+    {
+      url: `${siteUrl}/blog/es`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+      alternates: { languages: blogLanguages },
     },
     ...postEntries,
   ]

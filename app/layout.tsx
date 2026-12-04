@@ -1,3 +1,4 @@
+import { HtmlLang } from '@/components/html-lang'
 import { LanguageProvider } from '@/components/language-provider'
 import { siteUrl } from '@/lib/site'
 import { Analytics } from '@vercel/analytics/next'
@@ -70,13 +71,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const lang = (await headers()).get('x-html-lang') === 'es' ? 'es' : 'en'
+  const lang = (await headers()).get('x-html-lang') === 'es' ? 'es-CO' : 'en'
 
   return (
     <html lang={lang}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex w-full flex-col antialiased`}
       >
+        <HtmlLang />
         <LanguageProvider>
           <main className="flex-1">{children}</main>
           <Toaster richColors position="top-right" />

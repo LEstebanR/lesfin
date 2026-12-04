@@ -17,7 +17,7 @@ Además, cada suscripción tiene su propia fecha de renovación, en apps distint
 
 ## El primer paso es simplemente listarlas todas
 
-No hace falta cancelar nada todavía — el primer paso es simplemente anotar cada suscripción activa con su monto y su frecuencia (mensual, anual, o cualquier otra). Muchas veces alcanza con revisar los movimientos de tarjeta de los últimos dos meses para encontrar cargos recurrentes que ya ni se recuerdan.
+No hace falta cancelar nada todavía — el primer paso es simplemente anotar cada suscripción activa con su monto y su frecuencia (mensual, anual, o cualquier otra). Muchas veces basta con revisar los movimientos de tarjeta de los últimos dos meses para encontrar cargos recurrentes que ya ni se recuerdan.
 
 ## No todas las suscripciones se renuevan igual
 
