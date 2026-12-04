@@ -1,4 +1,6 @@
+import { LanguageProvider } from '@/components/language-provider'
 import { LandingPage } from '@/components/marketing/landing-page'
+import { homeLanguageAlternates } from '@/lib/locale-routes'
 import { socialImage } from '@/lib/site'
 import type { Metadata } from 'next'
 
@@ -10,12 +12,17 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: '/' },
+  alternates: {
+    canonical: '/',
+    languages: { ...homeLanguageAlternates },
+  },
   openGraph: {
     title,
     description,
     url: '/',
     type: 'website',
+    locale: 'en_US',
+    alternateLocale: ['es_CO'],
     images: [socialImage],
   },
   twitter: {
@@ -28,7 +35,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <>
+    <LanguageProvider initialLanguage="en">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -48,6 +55,6 @@ export default function Page() {
         }}
       />
       <LandingPage />
-    </>
+    </LanguageProvider>
   )
 }

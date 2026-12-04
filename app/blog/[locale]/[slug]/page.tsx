@@ -1,3 +1,5 @@
+import { LanguageProvider } from '@/components/language-provider'
+import { LocaleAlternate } from '@/components/locale-alternate'
 import { Button } from '@/components/ui/button'
 import { Footer } from '@/components/ui/footer'
 import { Header } from '@/components/ui/header'
@@ -9,7 +11,9 @@ import {
   getTranslationSlug,
 } from '@/lib/blog'
 import { formatPostDate } from '@/lib/blog-date'
+import { blogIndexHref } from '@/lib/locale-routes'
 import { socialImage } from '@/lib/site'
+import { translations } from '@/lib/translations'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -79,24 +83,57 @@ export default async function BlogPostPage({
 
   const translationSlug = getTranslationSlug(locale, post.id)
   const otherLocale: BlogLocale = locale === 'en' ? 'es' : 'en'
-  const minReadLabel =
-    locale === 'es'
-      ? `${post.readingMinutes} min de lectura`
-      : `${post.readingMinutes} min read`
-  const backToBlogLabel = locale === 'es' ? 'Volver al blog' : 'Back to blog'
+  const copy = translations[locale].blog
+  const minReadLabel = copy.minRead.replace(
+    '{minutes}',
+    String(post.readingMinutes)
+  )
   const translationLabel =
-    otherLocale === 'es' ? 'Leer en español' : 'Read in English'
-  const ctaTitle =
-    locale === 'es'
-      ? '¿Listo para ponerlo en práctica?'
-      : 'Ready to put this into practice?'
-  const ctaSubtitle =
-    locale === 'es'
-      ? 'Empezá a registrar gratis — sin tarjeta, sin configuración.'
-      : 'Start tracking for free — no credit card, no setup.'
-  const ctaButton = locale === 'es' ? 'Empezar gratis' : 'Start for free'
+    otherLocale === 'es' ? copy.readInSpanish : copy.readInEnglish
   const formattedDate = formatPostDate(post.date, locale)
+  const enSlug = locale === 'en' ? slug : translationSlug
+  const esSlug = locale === 'es' ? slug : translationSlug
 
+  return (
+    <LanguageProvider initialLanguage={locale}>
+      <LocaleAlternate
+        en={enSlug ? `/blog/en/${enSlug}` : blogIndexHref('en')}
+        es={esSlug ? `/blog/es/${esSlug}` : blogIndexHref('es')}
+      >
+        <BlogPost
+          locale={locale}
+          post={post}
+          formattedDate={formattedDate}
+          minReadLabel={minReadLabel}
+          translationSlug={translationSlug}
+          otherLocale={otherLocale}
+          translationLabel={translationLabel}
+          copy={copy}
+        />
+      </LocaleAlternate>
+    </LanguageProvider>
+  )
+}
+
+function BlogPost({
+  locale,
+  post,
+  formattedDate,
+  minReadLabel,
+  translationSlug,
+  otherLocale,
+  translationLabel,
+  copy,
+}: {
+  locale: BlogLocale
+  post: NonNullable<Awaited<ReturnType<typeof getPost>>>
+  formattedDate: string
+  minReadLabel: string
+  translationSlug: string | undefined
+  otherLocale: BlogLocale
+  translationLabel: string
+  copy: (typeof translations)[BlogLocale]['blog']
+}) {
   return (
     <div className="bg-background text-foreground flex flex-col items-center">
       <Header path="/" />
@@ -110,7 +147,7 @@ export default async function BlogPostPage({
             headline: post.title,
             description: post.description,
             datePublished: post.date,
-            inLanguage: locale,
+            inLanguage: locale === 'es' ? 'es-CO' : 'en',
           }),
         }}
       />
@@ -118,11 +155,11 @@ export default async function BlogPostPage({
       <article className="w-full px-4 py-24">
         <div className="mx-auto max-w-2xl">
           <Link
-            href="/blog"
+            href={blogIndexHref(locale)}
             className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 text-sm font-medium"
           >
             <ArrowLeft className="h-4 w-4" />
-            {backToBlogLabel}
+            {copy.backToBlog}
           </Link>
 
           <p className="text-muted-foreground mb-3 text-sm">
@@ -140,6 +177,7 @@ export default async function BlogPostPage({
           {translationSlug && (
             <Link
               href={`/blog/${otherLocale}/${translationSlug}`}
+              hrefLang={otherLocale}
               className="text-primary mt-10 inline-flex items-center gap-2 text-sm font-semibold hover:underline"
             >
               {translationLabel}
@@ -148,10 +186,12 @@ export default async function BlogPostPage({
           )}
 
           <div className="bg-card shadow-soft mt-16 rounded-3xl p-8 text-center">
-            <h2 className="text-2xl font-black tracking-tight">{ctaTitle}</h2>
-            <p className="text-muted-foreground mt-2">{ctaSubtitle}</p>
+            <h2 className="text-2xl font-black tracking-tight">
+              {copy.ctaTitle}
+            </h2>
+            <p className="text-muted-foreground mt-2">{copy.ctaSubtitle}</p>
             <Link href="/signup" className="mt-6 inline-block">
-              <Button size="lg">{ctaButton}</Button>
+              <Button size="lg">{copy.ctaButton}</Button>
             </Link>
           </div>
         </div>

@@ -6,7 +6,7 @@ import type { BlogLocale } from '@/lib/blog'
 // same string and hydration doesn't mismatch.
 export function formatPostDate(date: string, locale: BlogLocale): string {
   return new Date(date).toLocaleDateString(
-    locale === 'es' ? 'es-ES' : 'en-US',
+    locale === 'es' ? 'es-CO' : 'en-US',
     { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }
   )
 }

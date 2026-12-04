@@ -25,4 +25,4 @@ La vida va a cambiar los números. Si gastaste más en comida, mueve dinero desd
 
 ## Revisa una vez por semana
 
-Compara lo planeado con los movimientos reales, actualiza lo que cambió y decide qué debe hacer el próximo peso. La constancia importa más que una planilla complicada.
+Compara lo planeado con los movimientos reales, actualiza lo que cambió y decide qué debe hacer el próximo peso. La constancia importa más que una hoja de cálculo complicada.

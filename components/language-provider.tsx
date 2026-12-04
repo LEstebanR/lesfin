@@ -5,6 +5,11 @@ import { createContext, useContext, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'language'
 
+export function rememberLanguage(language: Language) {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(STORAGE_KEY, language)
+}
+
 function detectLanguage(): Language {
   if (typeof window === 'undefined') return 'en'
 
@@ -52,7 +57,10 @@ export function LanguageProvider({
   )
 
   useEffect(() => {
-    if (initialLanguage) return
+    if (initialLanguage) {
+      if (initialLanguage === 'es') rememberLanguage('es')
+      return
+    }
     setLanguageState(detectLanguage())
   }, [initialLanguage])
 
@@ -65,7 +73,7 @@ export function LanguageProvider({
     }
 
     setLanguageState(next)
-    window.localStorage.setItem(STORAGE_KEY, next)
+    rememberLanguage(next)
   }
 
   const t = (key: string, vars?: Record<string, string | number>) => {

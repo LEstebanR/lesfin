@@ -3,14 +3,19 @@
 import { useLanguage } from '@/components/language-provider'
 import { ArrowLeftRight, TrendingDown, TrendingUp } from 'lucide-react'
 
-const formatAmount = (amount: number) =>
-  amount.toLocaleString('es-CO', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-
 export function DashboardPreview() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
+  const amountLocale = language === 'es' ? 'es-CO' : 'en-US'
+
+  const formatAmount = (amount: number, signed = false) => {
+    const formatted = Math.abs(amount).toLocaleString(amountLocale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+    if (!signed) return `$${formatted}`
+    const sign = amount > 0 ? '+' : amount < 0 ? '-' : ''
+    return `${sign}$${formatted}`
+  }
 
   const activity = [
     {
@@ -59,7 +64,7 @@ export function DashboardPreview() {
           <p className="text-muted-foreground text-xs">
             {t('dashboardPreview.totalBalance')}
           </p>
-          <p className="text-4xl font-bold">$12,480.60</p>
+          <p className="text-4xl font-bold">{formatAmount(12480.6)}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -67,13 +72,17 @@ export function DashboardPreview() {
             <p className="text-muted-foreground text-xs">
               {t('dashboardPreview.income')}
             </p>
-            <p className="text-lg font-semibold text-green-500">+$3,200.00</p>
+            <p className="text-lg font-semibold text-green-500">
+              {formatAmount(3200, true)}
+            </p>
           </div>
           <div className="bg-muted/50 rounded-lg p-3">
             <p className="text-muted-foreground text-xs">
               {t('dashboardPreview.expenses')}
             </p>
-            <p className="text-lg font-semibold text-red-500">-$1,285.40</p>
+            <p className="text-lg font-semibold text-red-500">
+              {formatAmount(-1285.4, true)}
+            </p>
           </div>
         </div>
 
@@ -117,8 +126,7 @@ export function DashboardPreview() {
                       : 'text-primary font-semibold'
                 }
               >
-                {item.amount > 0 ? '+' : '-'}$
-                {formatAmount(Math.abs(item.amount))}
+                {formatAmount(item.amount, true)}
               </p>
             </div>
           ))}

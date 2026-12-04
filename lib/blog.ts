@@ -1,3 +1,4 @@
+import { rewriteSpanishInternalHtml } from '@/lib/locale-routes'
 import fs from 'fs'
 import matter from 'gray-matter'
 import path from 'path'
@@ -143,10 +144,14 @@ export async function getPost(
       .use(remarkGfm)
       .use(remarkHtml)
       .process(content)
+    const html = processed.toString()
 
     return {
       ...meta,
-      html: processed.toString(),
+      html:
+        locale === 'es'
+          ? rewriteSpanishInternalHtml(html, spanishPathForEnglishPost)
+          : html,
     }
   } catch {
     return null
@@ -169,6 +174,13 @@ export function getTranslationSlug(
 ): string | undefined {
   const otherLocale: BlogLocale = locale === 'en' ? 'es' : 'en'
   return getAllPostsMeta(otherLocale).find((post) => post.id === id)?.slug
+}
+
+function spanishPathForEnglishPost(slug: string): string | null {
+  const id = getPostMeta('en', slug)?.id
+  if (!id) return null
+  const translated = getTranslationSlug('en', id)
+  return translated ? `/blog/es/${translated}` : null
 }
 
 export function blogAlternates(post: BlogPostMeta): Record<string, string> {

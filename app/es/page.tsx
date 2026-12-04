@@ -1,0 +1,71 @@
+import { LanguageProvider } from '@/components/language-provider'
+import { LandingPage } from '@/components/marketing/landing-page'
+import { homeLanguageAlternates } from '@/lib/locale-routes'
+import { siteUrl, socialImage } from '@/lib/site'
+import type { Metadata } from 'next'
+
+const title =
+  'LESFin — Finanzas personales: cuentas, deudas, suscripciones y presupuesto'
+const description =
+  'Registra tus cuentas, gastos, deudas, suscripciones y presupuesto en un solo lugar. Sin hojas de cálculo y sin conectar el banco. Es gratis y entras con Google.'
+
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  keywords: [
+    'finanzas personales',
+    'app de finanzas',
+    'presupuesto personal',
+    'control de gastos',
+    'deudas',
+    'suscripciones',
+    'Colombia',
+  ],
+  alternates: {
+    canonical: '/es',
+    languages: { ...homeLanguageAlternates },
+  },
+  openGraph: {
+    title,
+    description,
+    url: '/es',
+    type: 'website',
+    locale: 'es_CO',
+    alternateLocale: ['en_US'],
+    images: [{ ...socialImage, alt: 'LESFin — Finanzas personales' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [socialImage.url],
+  },
+}
+
+export default function Page() {
+  return (
+    <LanguageProvider initialLanguage="es">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            name: 'LESFin',
+            applicationCategory: 'FinanceApplication',
+            operatingSystem: 'Web',
+            inLanguage: 'es-CO',
+            url: `${siteUrl}/es`,
+            description,
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+            },
+          }),
+        }}
+      />
+      <LandingPage />
+    </LanguageProvider>
+  )
+}
