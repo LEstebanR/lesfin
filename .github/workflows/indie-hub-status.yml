@@ -1,0 +1,73 @@
+# Mueve el issue en el tablero Indie Hub (GitHub Projects #13 de LEstebanR)
+# cuando la tarea nocturna de Claude abre o cambia un PR de rama claude/issue-<n>:
+#   - PR listo  -> Status "En revisión"
+#   - PR draft  -> Status "En curso"
+# y le quita la etiqueta listo-para-desarrollo al issue.
+# Requiere el secret PROJECT_TOKEN (token clásico con scopes project y repo).
+name: Indie Hub - status del issue por PR
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+
+jobs:
+  update-status:
+    if: startsWith(github.head_ref, 'claude/issue-')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+      PROJECT_ID: PVT_kwHOA52S4c4Bug0c
+      STATUS_FIELD_ID: PVTSSF_lAHOA52S4c4Bug0czhslACM
+      STATUS_EN_CURSO: 47fc9ee4
+      STATUS_EN_REVISION: 08763aca
+      LABEL: listo-para-desarrollo
+      BRANCH: ${{ github.head_ref }}
+      IS_DRAFT: ${{ github.event.pull_request.draft }}
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.event.repository.name }}
+    steps:
+      - name: Actualizar Status y etiqueta
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$BRANCH" =~ ^claude/issue-([0-9]+) ]]; then
+            echo "La rama $BRANCH no trae número de issue; no hago nada."
+            exit 0
+          fi
+          ISSUE="${BASH_REMATCH[1]}"
+
+          if [ "$IS_DRAFT" = "true" ]; then
+            OPTION="$STATUS_EN_CURSO"; NAME="En curso"
+          else
+            OPTION="$STATUS_EN_REVISION"; NAME="En revisión"
+          fi
+
+          ITEM_ID=$(gh api graphql \
+            -f query='query($owner:String!,$repo:String!,$num:Int!){
+              repository(owner:$owner,name:$repo){
+                issue(number:$num){ projectItems(first:50){ nodes{ id project{ id } } } }
+              }
+            }' \
+            -f owner="$OWNER" -f repo="$REPO" -F num="$ISSUE" \
+            --jq ".data.repository.issue.projectItems.nodes[] | select(.project.id==\"$PROJECT_ID\") | .id")
+
+          if [ -z "$ITEM_ID" ]; then
+            echo "::warning::El issue #$ISSUE no está en el tablero Indie Hub; no muevo el Status."
+          else
+            gh api graphql \
+              -f query='mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){
+                updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){
+                  projectV2Item{ id }
+                }
+              }' \
+              -f p="$PROJECT_ID" -f i="$ITEM_ID" -f f="$STATUS_FIELD_ID" -f o="$OPTION" > /dev/null
+            echo "Issue #$ISSUE -> $NAME"
+          fi
+
+          # Quitar la etiqueta (404 si no la tiene: se ignora)
+          gh api -X DELETE "repos/$OWNER/$REPO/issues/$ISSUE/labels/$LABEL" > /dev/null 2>&1 \
+            && echo "Etiqueta $LABEL quitada de #$ISSUE" \
+            || echo "#$ISSUE no tenía la etiqueta $LABEL"
