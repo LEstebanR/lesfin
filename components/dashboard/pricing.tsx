@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { track } from '@/lib/analytics'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -24,6 +25,7 @@ export function Pricing() {
     setIsRedirecting(true)
     try {
       const { url } = await createProCheckout()
+      track('checkout_started', { source: 'pricing' })
       window.location.assign(url)
     } catch (error) {
       console.error(error)

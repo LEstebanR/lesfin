@@ -2,6 +2,7 @@
 
 import { submitFeedback } from '@/app/dashboard/feedback/actions'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MessageSquareHeart } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -48,6 +49,7 @@ export function FeedbackDialog() {
 
     try {
       await submitFeedback(formData)
+      track('feedback_submitted')
       toast.success(t('feedback.success'))
       form.reset({ name: '', message: '' })
       setIsOpen(false)

@@ -6,6 +6,7 @@ import {
 } from '@/app/dashboard/transactions/actions'
 import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { formatMoney, parseCurrencyInput } from '@/lib/currency'
 import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { useAccounts, useDebts } from '@/lib/queries'
@@ -143,6 +144,7 @@ export function AddTransactionDialog({
         const amount = parseCurrencyInput(formData.get('amount'))
 
         await createTransfer(formData)
+        track('transfer_created')
 
         const fromAccount = availableAccounts.find(
           (a) => a.id === fromAccountId
@@ -160,6 +162,9 @@ export function AddTransactionDialog({
         const amount = parseCurrencyInput(formData.get('amount'))
 
         await createTransaction(formData)
+        track('transaction_created', {
+          type: data.type === 'income' ? 'income' : 'expense',
+        })
 
         const source =
           sourceType === 'account'
