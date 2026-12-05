@@ -2,6 +2,7 @@
 
 import { createDebt } from '@/app/dashboard/debts/actions'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader, PlusIcon } from 'lucide-react'
@@ -68,6 +69,7 @@ export function AddDebtDialog({
 
     try {
       await createDebt(formData)
+      track('debt_created', { debt_type: debtType })
       toast.success(t('debts.debtCreated'))
       triggerRefresh()
       form.reset({ name: '', originalAmount: '' })

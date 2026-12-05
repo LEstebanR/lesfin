@@ -6,7 +6,7 @@ import type { Language } from '@/lib/translations'
 export const LEGAL_INFO = {
   // Personal address for now; replace with a company one once it exists.
   contactEmail: 'lesteban.dev@gmail.com',
-  lastUpdated: '2026-12-02',
+  lastUpdated: '2026-12-05',
 }
 
 export const PENDING_MARKER = /(\[PENDIENTE:[^\]]*\])/
@@ -54,6 +54,7 @@ const privacyEn: LegalDocument = {
           'Feedback messages you send from the app.',
           'Session data: a session cookie, plus the IP address and browser user agent associated with each active session.',
           'Website analytics: Vercel Web Analytics records aggregated page views (page, referrer, country, device type) without cookies and without identifying you.',
+          'Product analytics and errors: on www.lesfin.app we use PostHog to record the pages you visit, errors in the app, and which features you use (for example, that you created an account or a transaction, and its type). These events are linked to your LESFin user identifier, never to your email or name, and never include amounts, balances, descriptions, or account names. Your IP address is discarded, and session recording is off.',
         ],
       ],
     },
@@ -78,6 +79,7 @@ const privacyEn: LegalDocument = {
           'Vercel — hosting, website analytics, and storage of uploaded account logos. Uploaded logos are stored at a public, unguessable URL.',
           'Neon — the Postgres database where your data is stored.',
           'Polar — checkout, payments, invoices, and taxes for the Pro plan, acting as merchant of record.',
+          'PostHog — product analytics and error tracking, as described above.',
         ],
         'Each provider only receives what it needs to perform its function and processes it under its own privacy policy.',
       ],
@@ -107,7 +109,7 @@ const privacyEn: LegalDocument = {
     {
       heading: 'Cookies and local storage',
       blocks: [
-        'LESFin uses a strictly necessary session cookie to keep you signed in, and stores your language preference in your browser’s local storage. We do not use advertising or cross-site tracking cookies.',
+        'LESFin uses a strictly necessary session cookie to keep you signed in, and stores your language preference in your browser’s local storage. PostHog also stores an analytics identifier in local storage. We do not use advertising or cross-site tracking cookies.',
       ],
     },
     {
@@ -159,6 +161,7 @@ const privacyEs: LegalDocument = {
           'Los mensajes de feedback que envías desde la app.',
           'Datos de sesión: una cookie de sesión, y la dirección IP y el user agent del navegador asociados a cada sesión activa.',
           'Analítica del sitio: Vercel Web Analytics registra visitas agregadas (página, referente, país, tipo de dispositivo) sin cookies y sin identificarte.',
+          'Analítica de producto y errores: en www.lesfin.app usamos PostHog para registrar las páginas que visitas, los errores de la app y qué funciones usas (por ejemplo, que creaste una cuenta o una transacción, y su tipo). Estos eventos se asocian a tu identificador de usuario de LESFin, nunca a tu correo ni a tu nombre, y nunca incluyen montos, saldos, descripciones ni nombres de cuentas. Tu dirección IP se descarta y la grabación de sesiones está desactivada.',
         ],
       ],
     },
@@ -183,6 +186,7 @@ const privacyEs: LegalDocument = {
           'Vercel: hosting, analítica del sitio y almacenamiento de los logos de cuentas que subas. Los logos quedan en una URL pública y difícil de adivinar.',
           'Neon: la base de datos Postgres donde se guardan tus datos.',
           'Polar: checkout, pagos, facturas e impuestos del plan Pro, como merchant of record.',
+          'PostHog: analítica de producto y seguimiento de errores, como se describe arriba.',
         ],
         'Cada proveedor recibe solo lo que necesita para cumplir su función y lo procesa según su propia política de privacidad.',
       ],
@@ -212,7 +216,7 @@ const privacyEs: LegalDocument = {
     {
       heading: 'Cookies y almacenamiento local',
       blocks: [
-        'LESFin usa una cookie de sesión estrictamente necesaria para mantenerte conectado, y guarda tu preferencia de idioma en el almacenamiento local del navegador. No usamos cookies de publicidad ni de rastreo entre sitios.',
+        'LESFin usa una cookie de sesión estrictamente necesaria para mantenerte conectado, y guarda tu preferencia de idioma en el almacenamiento local del navegador. PostHog también guarda un identificador de analítica en el almacenamiento local. No usamos cookies de publicidad ni de rastreo entre sitios.',
       ],
     },
     {

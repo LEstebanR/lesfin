@@ -15,6 +15,7 @@ import {
   getTransactions,
   getTransfers,
 } from '@/app/dashboard/transactions/actions'
+import { AnalyticsIdentity } from '@/components/analytics-identity'
 import { CurrencyProvider } from '@/components/currency-provider'
 import { QuickAddFab } from '@/components/dashboard/quick-add-fab'
 import { LanguageProvider } from '@/components/language-provider'
@@ -138,6 +139,7 @@ export default async function AuthenticatedLayout({
             <CurrencyProvider currency={user?.currency ?? 'usd'}>
               <QueryProvider>
                 <HydrationBoundary state={dehydrate(queryClient)}>
+                  {session && <AnalyticsIdentity userId={session.user.id} />}
                   <div className="flex-1">{children}</div>
                   <QuickAddFab />
                 </HydrationBoundary>

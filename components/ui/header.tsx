@@ -14,6 +14,7 @@ import {
 import { LanguageToggle } from '@/components/ui/language-toggle'
 import { Logo } from '@/components/ui/logo'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
+import { resetUser } from '@/lib/analytics'
 import { authClient } from '@/lib/auth-client'
 import { homeHref } from '@/lib/locale-routes'
 import { AvatarFallback } from '@radix-ui/react-avatar'
@@ -39,6 +40,7 @@ function DashboardHeaderContent({ user }: { user?: HeaderUser | null }) {
 
   const handleLogout = async () => {
     await authClient.signOut()
+    resetUser()
     router.push('/')
   }
 

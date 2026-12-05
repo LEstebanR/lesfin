@@ -48,6 +48,7 @@
     "mcp-handler": "^2.1.0",
     "next": "15.3.9",
     "next-themes": "0.4.6",
+    "posthog-js": "^1.457.11",
     "prettier-plugin-tailwindcss": "0.6.12",
     "prisma": "6.9.0",
     "radix-ui": "^1.6.2",
