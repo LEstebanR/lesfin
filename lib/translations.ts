@@ -36,15 +36,17 @@ export const translations = {
       terms: 'Terms',
     },
     landing: {
-      eyebrow: 'Personal finances, without the mess',
-      heroTitlePrefix: 'All your money, ',
-      heroTitleHighlight: 'in one place',
+      eyebrow: 'For people who want to know where their money goes',
+      heroTitlePrefix: 'Know exactly where ',
+      heroTitleHighlight: 'your money',
+      heroTitleSuffix: ' goes',
       heroSubtitle:
-        'Accounts, transactions, debts, subscriptions, and budget — one clear view instead of five scattered apps and a spreadsheet.',
-      getStarted: 'Start for free',
-      seeHowItWorks: 'See how it works',
+        'Accounts, debts, subscriptions, and budget in one clear view. No spreadsheet that never adds up, and no handing your bank password to an app.',
+      getStarted: 'Start free with Google',
       seePricing: 'See pricing',
-      heroTrust: 'Free · No credit card · Sign in with Google',
+      heroTrustFree: 'Free plan, forever',
+      heroTrustNoCard: 'No credit card',
+      heroTrustNoBank: 'No bank access',
 
       stripLabel: 'Everything in one place',
       stripAccounts: 'Accounts',
@@ -53,6 +55,20 @@ export const translations = {
       stripBudget: 'Budget',
       stripSubscriptions: 'Subscriptions',
       stripTrends: 'Trends',
+
+      whyManualTitle: 'Why by hand?',
+      whyManualTitleMuted: 'Because it works better.',
+      whyManualSubtitle:
+        "Most finance apps want to link your bank. LESFin doesn't, on purpose.",
+      whyManual1Title: 'You notice every expense',
+      whyManual1Description:
+        'Writing a purchase down takes seconds and makes it register. A feed that fills itself is easy to ignore until the month is over.',
+      whyManual2Title: 'Your bank password stays yours',
+      whyManual2Description:
+        'LESFin never asks for bank credentials, so no third party reads your bank, and nothing breaks when a bank changes its app.',
+      whyManual3Title: 'Any account fits',
+      whyManual3Description:
+        'Cash, savings, a digital wallet, a credit card — from any bank. If you can write it down, you can track it.',
 
       featuresTitle: 'Everything it needs.',
       featuresTitleMuted: "Nothing it doesn't.",
@@ -113,6 +129,7 @@ export const translations = {
       trustPoint3Title: 'Free to start, no fine print',
       trustPoint3Description:
         'No credit card required. The Free plan covers what most people need, no time limit.',
+      trustPrivacyLink: 'Read the privacy policy',
 
       howItWorksTitle: 'Three steps.',
       howItWorksTitleMuted: 'One clear picture.',
@@ -150,8 +167,9 @@ export const translations = {
       ctaTitle: 'Ready when you are.',
       ctaTitleMuted: 'Free, no strings attached.',
       ctaSubtitle:
-        'No setup, no credit card. Create an account with Google and start tracking finances in minutes.',
+        'No setup, no credit card, no bank connection. Sign in with Google and log your first expense in a couple of minutes.',
       ctaTrust: 'Free · No credit card · Sign in with Google',
+      ctaSecondary: 'Compare Free and Pro',
     },
     pricing: {
       eyebrow: 'Pricing',
@@ -987,15 +1005,17 @@ export const translations = {
       terms: 'Términos',
     },
     landing: {
-      eyebrow: 'Finanzas personales, sin enredos',
-      heroTitlePrefix: 'Toda tu plata, ',
-      heroTitleHighlight: 'en un solo lugar',
+      eyebrow: 'Para quienes quieren saber en qué se les va la plata',
+      heroTitlePrefix: 'Ten claro en qué se te va ',
+      heroTitleHighlight: 'la plata',
+      heroTitleSuffix: '',
       heroSubtitle:
-        'Cuentas, gastos, deudas, suscripciones y presupuesto. Una sola vista, en vez de cinco apps y un Excel que nunca cuadra.',
-      getStarted: 'Empezar gratis',
-      seeHowItWorks: 'Mira cómo funciona',
+        'Cuentas, deudas, suscripciones y presupuesto en una sola vista. Sin un Excel que nunca cuadra y sin darle la clave del banco a ninguna app.',
+      getStarted: 'Empieza gratis con Google',
       seePricing: 'Ver precios',
-      heroTrust: 'Gratis · Sin tarjeta · Entras con Google',
+      heroTrustFree: 'Plan Free para siempre',
+      heroTrustNoCard: 'Sin tarjeta de crédito',
+      heroTrustNoBank: 'Sin acceso a tu banco',
 
       stripLabel: 'Todo en un solo lugar',
       stripAccounts: 'Cuentas',
@@ -1004,6 +1024,20 @@ export const translations = {
       stripBudget: 'Presupuesto',
       stripSubscriptions: 'Suscripciones',
       stripTrends: 'Tendencias',
+
+      whyManualTitle: '¿Por qué a mano?',
+      whyManualTitleMuted: 'Porque funciona mejor.',
+      whyManualSubtitle:
+        'Casi todas las apps de finanzas te piden conectar el banco. LESFin no, y es a propósito.',
+      whyManual1Title: 'Te das cuenta de cada gasto',
+      whyManual1Description:
+        'Anotar una compra toma segundos y hace que la registres de verdad. Lo que se llena solo es fácil de ignorar hasta que se acaba el mes.',
+      whyManual2Title: 'La clave del banco es solo tuya',
+      whyManual2Description:
+        'LESFin nunca te pide las claves del banco: ningún tercero lee tus cuentas y nada se rompe cuando el banco cambia su app.',
+      whyManual3Title: 'Cabe toda tu plata',
+      whyManual3Description:
+        'Efectivo, ahorros, Nequi, Daviplata o la tarjeta de crédito, del banco que sea. Si lo puedes anotar, lo puedes llevar.',
 
       featuresTitle: 'Todo lo que hace falta.',
       featuresTitleMuted: 'Nada de más.',
@@ -1065,6 +1099,7 @@ export const translations = {
       trustPoint3Title: 'Empiezas gratis, sin letra chica',
       trustPoint3Description:
         'No pedimos tarjeta. El plan Free cubre lo que la mayoría necesita, sin fecha de vencimiento.',
+      trustPrivacyLink: 'Lee la política de privacidad',
 
       howItWorksTitle: 'Tres pasos.',
       howItWorksTitleMuted: 'Y el panorama queda claro.',
@@ -1100,8 +1135,9 @@ export const translations = {
       ctaTitle: 'Empieza cuando quieras.',
       ctaTitleMuted: 'Gratis y sin letra chica.',
       ctaSubtitle:
-        'Sin configuración y sin tarjeta. Entras con Google y en unos minutos ya estás anotando.',
+        'Sin configuración, sin tarjeta y sin conectar el banco. Entras con Google y en un par de minutos anotas tu primer gasto.',
       ctaTrust: 'Gratis · Sin tarjeta · Entras con Google',
+      ctaSecondary: 'Compara Free y Pro',
     },
     pricing: {
       eyebrow: 'Precios',
