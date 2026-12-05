@@ -1,6 +1,7 @@
 'use client'
 
 import { useLanguage } from '@/components/language-provider'
+import { CtaLink } from '@/components/marketing/cta-link'
 import { DashboardPreview } from '@/components/marketing/dashboard-preview'
 import {
   AccountsMock,
@@ -18,6 +19,7 @@ import {
   Bot,
   Check,
   CreditCard,
+  Eye,
   KeyRound,
   Landmark,
   PiggyBank,
@@ -112,6 +114,30 @@ export function LandingPage() {
     },
   ]
 
+  const heroTrustItems = [
+    t('landing.heroTrustFree'),
+    t('landing.heroTrustNoCard'),
+    t('landing.heroTrustNoBank'),
+  ]
+
+  const whyManual = [
+    {
+      icon: Eye,
+      title: t('landing.whyManual1Title'),
+      description: t('landing.whyManual1Description'),
+    },
+    {
+      icon: KeyRound,
+      title: t('landing.whyManual2Title'),
+      description: t('landing.whyManual2Description'),
+    },
+    {
+      icon: Landmark,
+      title: t('landing.whyManual3Title'),
+      description: t('landing.whyManual3Description'),
+    },
+  ]
+
   const trustPoints = [
     {
       icon: ShieldCheck,
@@ -202,6 +228,7 @@ export function LandingPage() {
                 />
               </svg>
             </span>
+            {t('landing.heroTitleSuffix')}
           </h1>
 
           <p
@@ -215,27 +242,33 @@ export function LandingPage() {
             className="animate-fade-up mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
             style={{ animationDelay: '240ms' }}
           >
-            <Link href="/signup" className="w-full sm:w-auto">
-              <Button size="lg" className="h-12 w-full px-8 sm:w-auto">
+            <Button asChild size="lg" className="h-12 w-full px-8 sm:w-auto">
+              <CtaLink href="/signup" cta="hero-signup">
                 {t('landing.getStarted')} <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="#how-it-works" className="w-full sm:w-auto">
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 w-full px-8 sm:w-auto"
-              >
-                {t('landing.seeHowItWorks')}
-              </Button>
-            </Link>
+              </CtaLink>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="ghost"
+              className="h-12 w-full px-6 sm:w-auto"
+            >
+              <CtaLink href="/pricing" cta="hero-pricing">
+                {t('landing.seePricing')}
+              </CtaLink>
+            </Button>
           </div>
-          <p
-            className="text-muted-foreground animate-fade-up mt-6 text-sm"
+          <ul
+            className="text-muted-foreground animate-fade-up mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm"
             style={{ animationDelay: '300ms' }}
           >
-            {t('landing.heroTrust')}
-          </p>
+            {heroTrustItems.map((item) => (
+              <li key={item} className="flex items-center gap-1.5">
+                <Check className="text-primary h-4 w-4" strokeWidth={2.5} />
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div
@@ -287,6 +320,48 @@ export function LandingPage() {
               >
                 {item}
               </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Why manual instead of linking a bank */}
+      <section id="why-manual" className="w-full px-4 pt-24">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="mb-12 max-w-2xl">
+            <p className="text-muted-foreground mb-4 text-sm font-semibold tracking-[0.2em] uppercase">
+              {t('landing.whyManualTitle')}
+            </p>
+            <h2 className="text-4xl leading-none font-black tracking-tighter sm:text-5xl">
+              {t('landing.whyManualTitle')}
+              <br />
+              <span className="text-muted-foreground">
+                {t('landing.whyManualTitleMuted')}
+              </span>
+            </h2>
+            <p className="text-muted-foreground mt-6 text-lg leading-relaxed">
+              {t('landing.whyManualSubtitle')}
+            </p>
+          </Reveal>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {whyManual.map((reason, i) => (
+              <Reveal key={reason.title} delay={i * 100}>
+                <div className="bg-card shadow-soft flex h-full flex-col gap-4 rounded-3xl p-7">
+                  <div className="bg-primary/10 flex h-11 w-11 items-center justify-center rounded-xl">
+                    <reason.icon
+                      className="text-primary h-5 w-5"
+                      strokeWidth={1.75}
+                    />
+                  </div>
+                  <h3 className="text-xl font-black tracking-tight">
+                    {reason.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {reason.description}
+                  </p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -471,6 +546,13 @@ export function LandingPage() {
               </Reveal>
             ))}
           </div>
+          <Link
+            href="/privacy"
+            className="text-foreground mt-12 inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4"
+          >
+            {t('landing.trustPrivacyLink')}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </section>
 
@@ -545,11 +627,25 @@ export function LandingPage() {
           <p className="text-background/60 mx-auto mb-12 max-w-xl text-xl leading-relaxed">
             {t('landing.ctaSubtitle')}
           </p>
-          <Link href="/signup">
-            <Button size="lg" variant="secondary" className="h-12 px-10">
-              {t('landing.getStarted')} <ArrowRight className="h-4 w-4" />
+          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <Button
+              asChild
+              size="lg"
+              variant="secondary"
+              className="h-12 w-full px-10 sm:w-auto"
+            >
+              <CtaLink href="/signup" cta="closing-signup">
+                {t('landing.getStarted')} <ArrowRight className="h-4 w-4" />
+              </CtaLink>
             </Button>
-          </Link>
+            <CtaLink
+              href="/pricing"
+              cta="closing-pricing"
+              className="text-background/80 hover:text-background text-sm font-semibold underline underline-offset-4"
+            >
+              {t('landing.ctaSecondary')}
+            </CtaLink>
+          </div>
           <p className="text-background/50 mt-6 text-sm">
             {t('landing.ctaTrust')}
           </p>
