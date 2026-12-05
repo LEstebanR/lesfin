@@ -108,6 +108,11 @@ El acceso Pro se deriva de la suscripción de Polar, no de un valor enviado por 
 
 Errores, pageviews y eventos de producto se envían a PostHog solo desde el navegador y solo en Vercel Production (`VERCEL_ENV=production`), cuando existen `NEXT_PUBLIC_POSTHOG_KEY` y `NEXT_PUBLIC_POSTHOG_HOST`. En previews y en local no se carga el SDK. Los eventos están tipados en `lib/analytics.ts` y nunca llevan montos, descripciones ni nombres de cuentas.
 
+- El usuario se identifica solo por id (`identifyUser`), nunca por email. Si el navegador estaba identificado con otro usuario, primero se hace `reset()` para no fusionar dos cuentas en una persona; cerrar sesión también hace `reset()`.
+- `persistence: 'localStorage'`: PostHog no deja cookies. La política de privacidad (`lib/legal.ts`) lo declara así, junto con PostHog como proveedor.
+- Proyecto de PostHog: organización **LESFin**, proyecto **LESFin** (US). Tiene activado _Discard client IP data_ y desactivados autocapture, session replay, console logs y heatmaps. Si cambias algo de esto, actualiza la política de privacidad.
+- Las variables están solo en el entorno Production de Vercel. La key `phc_…` es pública (va en el bundle), por eso es de tipo Config.
+
 ## Estructura principal
 
 ```text

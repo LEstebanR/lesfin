@@ -41,6 +41,8 @@ export function initPostHog(): void {
     .then(({ default: posthog }) => {
       posthog.init(config.key, {
         api_host: config.host,
+        // Local storage only, no cookie (the privacy policy says so).
+        persistence: 'localStorage',
         capture_pageview: 'history_change',
         capture_pageleave: true,
         capture_exceptions: true,
@@ -66,10 +68,14 @@ function withPostHog(run: (posthog: PostHog) => void): void {
   })
 }
 
-export function identifyUser(user: { id: string; email: string }): void {
+// By id only: PostHog never gets the email. If this browser was identified as
+// a different user (e.g. a session expired without signing out), start from a
+// fresh anonymous id first so two accounts never merge into one person.
+export function identifyUser(userId: string): void {
   withPostHog((posthog) => {
-    if (posthog.get_distinct_id() === user.id) return
-    posthog.identify(user.id, { email: user.email })
+    if (posthog.get_distinct_id() === userId) return
+    if (posthog._isIdentified()) posthog.reset()
+    posthog.identify(userId)
   })
 }
 

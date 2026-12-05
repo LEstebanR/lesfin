@@ -139,12 +139,7 @@ export default async function AuthenticatedLayout({
             <CurrencyProvider currency={user?.currency ?? 'usd'}>
               <QueryProvider>
                 <HydrationBoundary state={dehydrate(queryClient)}>
-                  {session && (
-                    <AnalyticsIdentity
-                      userId={session.user.id}
-                      email={session.user.email}
-                    />
-                  )}
+                  {session && <AnalyticsIdentity userId={session.user.id} />}
                   <div className="flex-1">{children}</div>
                   <QuickAddFab />
                 </HydrationBoundary>

@@ -46,19 +46,13 @@ function consumeUrlMarkers(): {
   return { isSignup, isCheckoutReturn }
 }
 
-export function AnalyticsIdentity({
-  userId,
-  email,
-}: {
-  userId: string
-  email: string
-}) {
+export function AnalyticsIdentity({ userId }: { userId: string }) {
   useEffect(() => {
-    identifyUser({ id: userId, email })
+    identifyUser(userId)
     const { isSignup, isCheckoutReturn } = consumeUrlMarkers()
     if (isSignup) track('signup_completed')
     if (isCheckoutReturn) track('checkout_returned')
-  }, [userId, email])
+  }, [userId])
 
   // Reads the plan the layout already prefetched into the query cache and
   // follows later refetches by the app; enabled: false so analytics never
