@@ -11,7 +11,7 @@ import {
   updateAccountForUser,
   updateAccountSchema,
 } from '@/app/dashboard/accounts/domain'
-import { parseCurrencyInput } from '@/lib/currency'
+import { parseCurrencyInputOrZero } from '@/lib/currency'
 import { getServerSession } from '@/lib/session'
 import { put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
@@ -35,7 +35,7 @@ export async function createAccount(formData: FormData) {
     accountType: formData.get('accountType') as z.infer<
       typeof accountTypeSchema
     >,
-    initialBalance: parseCurrencyInput(formData.get('initialBalance')),
+    initialBalance: parseCurrencyInputOrZero(formData.get('initialBalance')),
     description: formData.get('description') as string | null,
     color: formData.get('color') as string | null,
     logoUrl: formData.get('logoUrl') as string | null,
