@@ -140,6 +140,7 @@ export function AddAccountDialog({
             <CurrencyField
               name="initialBalance"
               label={t('accounts.initialBalance')}
+              defaultValue="0"
             />
             <div className="flex flex-col gap-1">
               <Label>{t('accounts.description')}</Label>

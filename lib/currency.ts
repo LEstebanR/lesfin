@@ -57,6 +57,15 @@ export function parseCurrencyInput(value: FormDataEntryValue | null): number {
   return parseFloat(normalized)
 }
 
+// An empty field means zero (e.g. an untouched initial balance). Anything else
+// that doesn't parse stays NaN so the caller's validation rejects it.
+export function parseCurrencyInputOrZero(
+  value: FormDataEntryValue | null
+): number {
+  if (!String(value ?? '').trim()) return 0
+  return parseCurrencyInput(value)
+}
+
 export function parseOptionalCurrencyInput(
   value: FormDataEntryValue | null
 ): number | null {
