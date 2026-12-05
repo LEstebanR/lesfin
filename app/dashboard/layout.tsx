@@ -15,6 +15,7 @@ import {
   getTransactions,
   getTransfers,
 } from '@/app/dashboard/transactions/actions'
+import { AnalyticsIdentity } from '@/components/analytics-identity'
 import { CurrencyProvider } from '@/components/currency-provider'
 import { QuickAddFab } from '@/components/dashboard/quick-add-fab'
 import { LanguageProvider } from '@/components/language-provider'
@@ -127,6 +128,12 @@ export default async function AuthenticatedLayout({
 
   return (
     <div className="flex flex-col">
+      {session && (
+        <AnalyticsIdentity
+          userId={session.user.id}
+          email={session.user.email}
+        />
+      )}
       <LanguageProvider
         initialLanguage={user?.language as Language | undefined}
         onChange={session ? updateLanguage : undefined}

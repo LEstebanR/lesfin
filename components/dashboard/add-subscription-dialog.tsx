@@ -5,6 +5,7 @@ import {
   updateSubscription,
 } from '@/app/dashboard/subscriptions/actions'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -156,6 +157,7 @@ export function AddSubscriptionDialog({
         toast.success(t('subscriptions.updateSuccess'))
       } else {
         await createSubscription(formData)
+        track('user_subscription_created')
         toast.success(t('subscriptions.subscriptionCreated'))
       }
       triggerRefresh()

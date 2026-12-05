@@ -3,6 +3,7 @@
 import { useLanguage } from '@/components/language-provider'
 import { Button } from '@/components/ui/button'
 import { authClient } from '@/lib/auth-client'
+import { NEW_USER_CALLBACK_URL } from '@/lib/posthog'
 import { useState } from 'react'
 
 export function GoogleSignInButton() {
@@ -14,6 +15,7 @@ export function GoogleSignInButton() {
     await authClient.signIn.social({
       provider: 'google',
       callbackURL: '/dashboard',
+      newUserCallbackURL: NEW_USER_CALLBACK_URL,
     })
   }
 

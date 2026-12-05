@@ -104,6 +104,10 @@ El acceso Pro se deriva de la suscripción de Polar, no de un valor enviado por 
 - `revoked`, `unpaid` u otros estados terminales: plan Free.
 - Los administradores conservan acceso Pro operativo sin necesitar una suscripción facturable.
 
+### PostHog
+
+Errores, pageviews y eventos de producto se envían a PostHog solo desde el navegador y solo en Vercel Production (`VERCEL_ENV=production`), cuando existen `NEXT_PUBLIC_POSTHOG_KEY` y `NEXT_PUBLIC_POSTHOG_HOST`. En previews y en local no se carga el SDK. Los eventos están tipados en `lib/analytics.ts` y nunca llevan montos, descripciones ni nombres de cuentas.
+
 ## Estructura principal
 
 ```text

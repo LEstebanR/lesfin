@@ -51,3 +51,4 @@ apps/mobile/android/
 next-env.d.ts
 
 /lib/generated/prisma
+!.env.example

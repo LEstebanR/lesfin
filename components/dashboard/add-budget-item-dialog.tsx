@@ -8,6 +8,7 @@ import {
   updateBudgetItem,
 } from '@/app/dashboard/budgets/actions'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { toLocalMidnight } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader, PlusIcon } from 'lucide-react'
@@ -128,9 +129,11 @@ export function AddBudgetItemDialog({
         }
       } else if (isRecurring) {
         await createRecurringExpense(formData)
+        track('budget_item_created', { recurring: true })
         toast.success(t('budgets.recurringExpenseCreated'))
       } else {
         await createBudgetItem(formData)
+        track('budget_item_created', { recurring: false })
         toast.success(t('budgets.itemCreated'))
       }
       onSaved()

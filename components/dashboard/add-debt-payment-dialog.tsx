@@ -3,6 +3,7 @@
 import { createDebtPayment } from '@/app/dashboard/debts/actions'
 import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { formatMoney, parseCurrencyInput } from '@/lib/currency'
 import { useAccounts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -75,6 +76,7 @@ export function AddDebtPaymentDialog({
 
     try {
       await createDebtPayment(formData)
+      track('debt_payment_created')
       toast.success(t('debts.paymentRecorded'), {
         description: `-$${formatMoney(amount, currency)} • ${debt.name}`,
       })

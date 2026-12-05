@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { track } from '@/lib/analytics'
 import { FREE_LIMITS } from '@/lib/plan-limits-shared'
 import { queryKeys, usePlanUsage } from '@/lib/queries'
 import { useQueryClient } from '@tanstack/react-query'
@@ -48,6 +49,7 @@ export function Plan() {
     setIsRedirecting(true)
     try {
       const { url } = await createProCheckout()
+      track('checkout_started', { source: 'plan' })
       window.location.assign(url)
     } catch (error) {
       console.error(error)

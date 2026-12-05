@@ -3,6 +3,7 @@
 import { createAccount } from '@/app/dashboard/accounts/actions'
 import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
+import { track } from '@/lib/analytics'
 import { formatMoney } from '@/lib/currency'
 import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -84,6 +85,9 @@ export function AddAccountDialog({
 
     try {
       const account = await createAccount(formData)
+      track('account_created', {
+        account_type: form.getValues('accountType'),
+      })
       toast.success(t('accounts.accountCreated', { name: account.name }), {
         description: t('accounts.accountCreatedDesc', {
           amount: formatMoney(account.currentBalance, currency),
