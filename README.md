@@ -122,4 +122,21 @@ La aplicación web se despliega en [Vercel](https://vercel.com/) con el director
 bun run build
 ```
 
+`bun run build` ejecuta `scripts/vercel-build.sh`, que decide si migrar según `VERCEL_ENV`:
+
+- `production`: corre `prisma migrate deploy` contra la base de producción (rama `main` de Neon) y luego `next build`.
+- `preview`: corre `prisma migrate deploy` contra la rama `preview` de Neon, compartida por todos los previews (Vercel le pasa su `DATABASE_URL`/`DIRECT_URL` solo en el entorno Preview). Si el host de `DIRECT_URL` o el de `DATABASE_URL` es el endpoint de producción, o no se puede leer, el build falla en vez de migrar.
+- Cualquier otro valor o sin `VERCEL_ENV` (build local): no migra.
+
+En Vercel, si falta `VERCEL_ENV` el build falla en vez de saltarse la migración en silencio. El log del build muestra el host de la base que se migra (sin credenciales).
+
+Como la rama `preview` es una sola, acumula las migraciones de todos los PRs que se desplegaron. Si un PR con migración se abandona o se reescribe, la rama queda desalineada con `main`: hay que resetearla desde su padre en Neon (Branches → `preview` → Reset from parent) y volver a desplegar el preview. El reset borra los datos de prueba de esa rama.
+
+Por ser compartida, lo que trae un PR afecta a los previews de los demás:
+
+- Si una migración **falla** en `preview`, Prisma la deja marcada como fallida en `_prisma_migrations` y `migrate deploy` corta con `P3009` en **todos** los previews, no solo en el del PR que la trajo.
+- Una migración de contract (drop o rename) de un PR rompe en runtime los previews de otros PRs, que siguen con el esquema viejo.
+
+Un preview que falla con `P3009`, o que rompe por columnas que no existen, puede no ser culpa de su propio PR. El remedio es el mismo: Reset from parent de la rama `preview` y volver a desplegar.
+
 La aplicación mobile no forma parte del build de Next.js.
