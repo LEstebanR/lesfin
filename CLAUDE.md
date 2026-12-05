@@ -11,7 +11,7 @@ Personal finance app (single-user, personal project — not launched, no real us
 ## Commands
 
 - `bun dev` — start dev server (Turbopack)
-- `bun run build` / `bun run start` — production build / start
+- `bun run build` / `bun run start` — production build / start (`build` runs `scripts/vercel-build.sh`: `prisma migrate deploy` when `VERCEL_ENV` is `production` (Neon `main`) or `preview` (the shared Neon `preview` branch; the build refuses if it points at production's endpoint), never locally; then `next build`)
 - `bun run lint` — ESLint (`next/core-web-vitals`, `next/typescript`)
 - `bun run format` — Prettier (writes in place)
 - `bun run prisma:generate` — regenerate Prisma client
