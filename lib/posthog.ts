@@ -51,3 +51,16 @@ export const CHECKOUT_ID_PARAM = 'checkout_id'
 // Google's OAuth callback sends brand-new users here (better-auth's
 // newUserCallbackURL), so signup is detected in the browser without a query.
 export const NEW_USER_CALLBACK_URL = `/dashboard?overview&${SIGNUP_PARAM}=1`
+
+export const lastSeenPlanKey = (userId: string) =>
+  `lesfin:last-seen-plan:${userId}`
+
+// Confirmed upgrade: this browser last saw the user on Free and the plan
+// the dashboard already loads now says Pro. A first visit has no baseline,
+// so it never counts.
+export function isPlanUpgrade(
+  previous: string | null,
+  current: string | undefined
+): boolean {
+  return previous === 'FREE' && current === 'PRO'
+}

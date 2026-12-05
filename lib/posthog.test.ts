@@ -4,6 +4,7 @@ import type { CaptureResult } from 'posthog-js'
 import {
   NEW_USER_CALLBACK_URL,
   dropBrowserExtensionErrors,
+  isPlanUpgrade,
   resolvePostHogConfig,
 } from './posthog'
 
@@ -87,5 +88,22 @@ describe('NEW_USER_CALLBACK_URL', () => {
   it('keeps overview as the first param so the dashboard picks its view', () => {
     const params = new URL(NEW_USER_CALLBACK_URL, 'https://x').searchParams
     expect(Array.from(params.keys())[0]).toBe('overview')
+  })
+})
+
+describe('isPlanUpgrade', () => {
+  it('counts a confirmed move from Free to Pro', () => {
+    expect(isPlanUpgrade('FREE', 'PRO')).toBe(true)
+  })
+
+  it('needs a remembered Free plan as baseline', () => {
+    expect(isPlanUpgrade(null, 'PRO')).toBe(false)
+    expect(isPlanUpgrade('PRO', 'PRO')).toBe(false)
+  })
+
+  it('ignores staying on Free or downgrading', () => {
+    expect(isPlanUpgrade('FREE', 'FREE')).toBe(false)
+    expect(isPlanUpgrade('PRO', 'FREE')).toBe(false)
+    expect(isPlanUpgrade('FREE', undefined)).toBe(false)
   })
 })

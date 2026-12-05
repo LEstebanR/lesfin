@@ -128,12 +128,6 @@ export default async function AuthenticatedLayout({
 
   return (
     <div className="flex flex-col">
-      {session && (
-        <AnalyticsIdentity
-          userId={session.user.id}
-          email={session.user.email}
-        />
-      )}
       <LanguageProvider
         initialLanguage={user?.language as Language | undefined}
         onChange={session ? updateLanguage : undefined}
@@ -145,6 +139,12 @@ export default async function AuthenticatedLayout({
             <CurrencyProvider currency={user?.currency ?? 'usd'}>
               <QueryProvider>
                 <HydrationBoundary state={dehydrate(queryClient)}>
+                  {session && (
+                    <AnalyticsIdentity
+                      userId={session.user.id}
+                      email={session.user.email}
+                    />
+                  )}
                   <div className="flex-1">{children}</div>
                   <QuickAddFab />
                 </HydrationBoundary>

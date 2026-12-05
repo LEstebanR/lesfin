@@ -14,6 +14,7 @@ type ProductEvents = {
   debt_payment_created: Record<string, never>
   user_subscription_created: Record<string, never>
   checkout_started: { source: 'plan' | 'pricing' }
+  checkout_returned: Record<string, never>
   plan_upgraded: Record<string, never>
   feedback_submitted: Record<string, never>
 }
