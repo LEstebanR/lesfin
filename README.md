@@ -122,6 +122,14 @@ La aplicación web se despliega en [Vercel](https://vercel.com/) con el director
 bun run build
 ```
 
-`bun run build` ejecuta `scripts/vercel-build.sh`: corre `prisma migrate deploy` solo cuando `VERCEL_ENV=production` y luego `next build`. En Vercel, si falta `VERCEL_ENV` el build falla en vez de saltarse la migración en silencio. Los previews y los builds locales nunca migran, así que una migración de un PR llega a la base de producción únicamente al mergearse y desplegarse en producción.
+`bun run build` ejecuta `scripts/vercel-build.sh`, que decide si migrar según `VERCEL_ENV`:
+
+- `production`: corre `prisma migrate deploy` contra la base de producción (rama `main` de Neon) y luego `next build`.
+- `preview`: corre `prisma migrate deploy` contra la rama `preview` de Neon, compartida por todos los previews (Vercel le pasa su `DATABASE_URL`/`DIRECT_URL` solo en el entorno Preview). Si el host de `DIRECT_URL` es el endpoint de producción, el build falla en vez de migrar.
+- Cualquier otro valor o sin `VERCEL_ENV` (build local): no migra.
+
+En Vercel, si falta `VERCEL_ENV` el build falla en vez de saltarse la migración en silencio. El log del build muestra el host de la base que se migra (sin credenciales).
+
+Como la rama `preview` es una sola, acumula las migraciones de todos los PRs que se desplegaron. Si un PR con migración se abandona o se reescribe, la rama queda desalineada con `main`: hay que resetearla desde su padre en Neon (Branches → `preview` → Reset from parent) y volver a desplegar el preview. El reset borra los datos de prueba de esa rama.
 
 La aplicación mobile no forma parte del build de Next.js.
