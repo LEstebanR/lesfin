@@ -1,12 +1,12 @@
 'use client'
 
 import { useLanguage } from '@/components/language-provider'
+import { CtaLink } from '@/components/marketing/cta-link'
 import { Reveal } from '@/components/marketing/reveal'
 import { Button } from '@/components/ui/button'
 import { Footer } from '@/components/ui/footer'
 import { Header } from '@/components/ui/header'
 import { Check } from 'lucide-react'
-import Link from 'next/link'
 
 const PRO_MONTHLY_PRICE = '$2.99'
 
@@ -74,11 +74,11 @@ export function PricingPage() {
                   {t('pricing.freePrice')}
                 </span>
               </div>
-              <Link href="/signup" className="mt-6">
-                <Button variant="outline" className="w-full">
+              <Button asChild variant="outline" className="mt-6 w-full">
+                <CtaLink href="/signup" cta="pricing-free">
                   {t('pricing.startFree')}
-                </Button>
-              </Link>
+                </CtaLink>
+              </Button>
               <ul className="mt-8 space-y-3">
                 {freeFeatures.map((feature) => (
                   <li
@@ -111,11 +111,11 @@ export function PricingPage() {
                   {t('pricing.perMonth')}
                 </span>
               </div>
-              <Link href="/login" className="mt-6">
-                <Button className="w-full" variant="secondary">
+              <Button asChild className="mt-6 w-full" variant="secondary">
+                <CtaLink href="/login" cta="pricing-pro">
                   {t('plan.upgradeNow')}
-                </Button>
-              </Link>
+                </CtaLink>
+              </Button>
               <ul className="mt-8 space-y-3">
                 {proFeatures.map((feature) => (
                   <li
