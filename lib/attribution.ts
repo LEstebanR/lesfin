@@ -1,0 +1,47 @@
+// Query params that carry acquisition attribution. Marketing CTAs forward them
+// to /signup and /login so the signup flow can read the first-touch source.
+export const ATTRIBUTION_PARAMS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'ref',
+] as const
+
+const MAX_VALUE_LENGTH = 200
+
+export function pickAttributionParams(search: string): URLSearchParams {
+  const incoming = new URLSearchParams(search)
+  const picked = new URLSearchParams()
+
+  for (const key of ATTRIBUTION_PARAMS) {
+    const value = incoming.get(key)?.trim()
+    if (value) picked.set(key, value.slice(0, MAX_VALUE_LENGTH))
+  }
+
+  return picked
+}
+
+// Appends the attribution params from `search` to an internal `href`, keeping
+// any params the href already has (those win over incoming ones).
+export function withAttribution(href: string, search: string): string {
+  const attribution = pickAttributionParams(search)
+  if (attribution.size === 0) return href
+
+  const hashIndex = href.indexOf('#')
+  const hash = hashIndex === -1 ? '' : href.slice(hashIndex)
+  const withoutHash = hashIndex === -1 ? href : href.slice(0, hashIndex)
+  const queryIndex = withoutHash.indexOf('?')
+  const path =
+    queryIndex === -1 ? withoutHash : withoutHash.slice(0, queryIndex)
+  const params = new URLSearchParams(
+    queryIndex === -1 ? '' : withoutHash.slice(queryIndex + 1)
+  )
+
+  for (const [key, value] of attribution) {
+    if (!params.has(key)) params.set(key, value)
+  }
+
+  return `${path}?${params.toString()}${hash}`
+}
