@@ -1,6 +1,7 @@
 'use client'
 
 import { useLanguage } from '@/components/language-provider'
+import { CtaLink } from '@/components/marketing/cta-link'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -108,19 +109,24 @@ function LandingHeaderContent() {
           <Logo />
         </Link>
         <div className="hidden items-center gap-4 md:flex">
-          <Link
+          <CtaLink
             href="/pricing"
+            cta="header-pricing"
             className="text-muted-foreground hover:text-foreground text-sm font-medium"
           >
             {t('header.pricing')}
-          </Link>
+          </CtaLink>
           <LanguageToggle />
-          <Link href="/login">
-            <Button variant="outline">{t('header.login')}</Button>
-          </Link>
-          <Link href="/signup">
-            <Button>{t('header.signup')}</Button>
-          </Link>
+          <Button asChild variant="outline">
+            <CtaLink href="/login" cta="header-login">
+              {t('header.login')}
+            </CtaLink>
+          </Button>
+          <Button asChild>
+            <CtaLink href="/signup" cta="header-signup">
+              {t('header.signup')}
+            </CtaLink>
+          </Button>
         </div>
         <div className="flex items-center gap-2 md:hidden">
           <LanguageToggle />
@@ -132,21 +138,33 @@ function LandingHeaderContent() {
               align="end"
               className="mt-3 w-[calc(100vw-2rem)] rounded-t-none"
             >
-              <Link href="/pricing" className="flex items-center gap-2">
+              <CtaLink
+                href="/pricing"
+                cta="header-menu-pricing"
+                className="flex items-center gap-2"
+              >
                 <DropdownMenuItem>{t('header.pricing')}</DropdownMenuItem>
-              </Link>
-              <Link href="/login" className="flex items-center gap-2">
+              </CtaLink>
+              <CtaLink
+                href="/login"
+                cta="header-menu-login"
+                className="flex items-center gap-2"
+              >
                 <DropdownMenuItem>
                   <LogIn className="h-4 w-4" />
                   {t('header.login')}
                 </DropdownMenuItem>
-              </Link>
-              <Link href="/signup" className="flex items-center gap-2">
+              </CtaLink>
+              <CtaLink
+                href="/signup"
+                cta="header-menu-signup"
+                className="flex items-center gap-2"
+              >
                 <DropdownMenuItem>
                   <UserPlus className="h-4 w-4" />
                   {t('header.signup')}
                 </DropdownMenuItem>
-              </Link>
+              </CtaLink>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
