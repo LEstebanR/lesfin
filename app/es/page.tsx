@@ -1,5 +1,8 @@
 import { LanguageProvider } from '@/components/language-provider'
-import { LandingPage } from '@/components/marketing/landing-page'
+import {
+  LandingPage,
+  type SeasonalPost,
+} from '@/components/marketing/landing-page'
 import { homeLanguageAlternates } from '@/lib/locale-routes'
 import { siteUrl, socialImage } from '@/lib/site'
 import type { Metadata } from 'next'
@@ -42,6 +45,18 @@ export const metadata: Metadata = {
   },
 }
 
+// Seasonal: remove after the December bonus season (January).
+const seasonalPost: SeasonalPost = {
+  eyebrow: 'Prima de diciembre',
+  title: 'Cómo distribuir la prima entre gastos, ahorro y metas',
+  description:
+    'Reparte la prima antes de que llegue: ponle tope a diciembre, separa el ahorro y crea una meta con nombre y fecha.',
+  href: '/blog/es/como-distribuir-la-prima',
+  readLabel: 'Leer la guía',
+  signupLabel: 'Crear cuenta gratis',
+  cta: 'seasonal-prima-signup',
+}
+
 export default function Page() {
   return (
     <LanguageProvider initialLanguage="es">
@@ -65,7 +80,7 @@ export default function Page() {
           }),
         }}
       />
-      <LandingPage />
+      <LandingPage seasonalPost={seasonalPost} />
     </LanguageProvider>
   )
 }
