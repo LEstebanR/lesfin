@@ -31,7 +31,21 @@ import {
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-export function LandingPage() {
+export interface SeasonalPost {
+  eyebrow: string
+  title: string
+  description: string
+  href: string
+  readLabel: string
+  signupLabel: string
+  cta: string
+}
+
+export function LandingPage({
+  seasonalPost,
+}: {
+  seasonalPost?: SeasonalPost
+} = {}) {
   const pathname = usePathname()
   const { t } = useLanguage()
 
@@ -305,6 +319,38 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      {seasonalPost && (
+        <section className="w-full px-4 pb-16">
+          <div className="bg-card shadow-soft mx-auto flex max-w-4xl flex-col gap-6 rounded-3xl p-8 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-xl">
+              <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.2em] uppercase">
+                {seasonalPost.eyebrow}
+              </p>
+              <h2 className="text-2xl leading-tight font-black tracking-tight">
+                <Link href={seasonalPost.href} className="hover:underline">
+                  {seasonalPost.title}
+                </Link>
+              </h2>
+              <p className="text-muted-foreground mt-2 leading-relaxed">
+                {seasonalPost.description}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">
+              <Button asChild>
+                <Link href={seasonalPost.href}>
+                  {seasonalPost.readLabel} <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <CtaLink href="/signup" cta={seasonalPost.cta}>
+                  {seasonalPost.signupLabel}
+                </CtaLink>
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Feature strip */}
       <section className="bg-background border-border w-full border-y py-12">
