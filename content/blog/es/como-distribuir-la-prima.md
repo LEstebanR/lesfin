@@ -58,7 +58,7 @@ Vuelve a **Transacciones**, toca **Agregar Transacción** y elige **Transferenci
 
 ### 4. Planea los gastos de diciembre en el presupuesto
 
-En **Presupuesto**, usa **Agregar Gasto Planeado** para cada cosa de tu lista de diciembre: regalos, cenas, viaje, el arriendo de enero. Así ves de antemano cuánto se va a ir y en qué fecha, y a medida que registras los gastos reales puedes comparar contra lo planeado.
+En **Presupuesto**, usa **Agregar Gasto Planeado** para cada cosa de tu lista de diciembre: regalos, cenas, viaje. Así ves de antemano cuánto se va a ir y en qué fecha, y a medida que registras los gastos reales puedes comparar contra lo planeado. Cada gasto planeado aparece en el presupuesto del mes de su fecha: el arriendo de enero regístralo con su fecha de enero y lo verás al pasar al mes siguiente en **Presupuesto**.
 
 <!-- CAPTURA PENDIENTE (Esteban): vista de Presupuesto con algunos gastos planeados de diciembre. Usar una cuenta de prueba, sin datos reales de usuarios. -->
 

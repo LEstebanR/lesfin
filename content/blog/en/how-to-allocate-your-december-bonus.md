@@ -58,7 +58,7 @@ Back in **Transactions**, tap **Add Transaction** and choose **Transfer**. Set *
 
 ### 4. Plan December spending in the budget
 
-In **Budget**, use **Add Planned Expense** for each item on your December list: gifts, dinners, travel, January rent. You see in advance how much is going out and when, and as you log real expenses you can compare them against the plan.
+In **Budget**, use **Add Planned Expense** for each item on your December list: gifts, dinners, travel. You see in advance how much is going out and when, and as you log real expenses you can compare them against the plan. Each planned expense shows up in the budget for the month of its date: plan January rent with its January date and you'll see it when you move to the next month in **Budget**.
 
 <!-- SCREENSHOT PENDING (Esteban): Budget view with a few planned December expenses. Use a test account, no real user data. -->
 
