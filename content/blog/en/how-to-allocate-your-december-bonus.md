@@ -41,17 +41,18 @@ In **Transactions**, tap **Add Transaction** and choose **Income**. Pick the acc
 
 <!-- SCREENSHOT PENDING (Esteban): "Add Transaction" dialog with Income type and a "Bonus" category. Use a test account, no real user data. -->
 
-### 2. Create an account for your goal
+### 2. Pick an account for your goal
 
-In **Accounts**, tap **Add Account**, choose the **Savings** type, and name it after your goal, for example "Goal: February tuition". Use **Description** to note how much you want to save and by when. That account is your goal: its balance tells you how far along you are.
+Ideally the goal gets its own account, so its balance tells you how far along you are. Keep in mind that the Free plan allows **two active accounts**; Pro has no limit.
+
+- **If you have room** (for example, you only have the account you get paid into): in **Accounts**, tap **Add Account**, choose the **Savings** type, and name it after your goal, for example "Goal: February tuition". Use **Description** to note how much you want to save and by when.
+- **If you already have two accounts on the Free plan** (your payroll account and a savings account): use your existing savings account for the goal too. Its balance then mixes savings and the goal, so you tell them apart in the description of each transfer, as the next step explains.
 
 <!-- SCREENSHOT PENDING (Esteban): "Add Account" dialog with Savings type and a sample goal name. Use a test account, no real user data. -->
 
-If you don't have a separate account for savings or your emergency fund yet, create another **Savings** account for that too, so each bucket has its own balance.
-
 ### 3. Move the money with a transfer
 
-Back in **Transactions**, tap **Add Transaction** and choose **Transfer**. Set **From Account** to the account that received the bonus and **To Account** to your goal account. Do the same for the savings share. A transfer moves the balance between your accounts without counting as spending.
+Back in **Transactions**, tap **Add Transaction** and choose **Transfer**. Set **From Account** to the account that received the bonus and **To Account** to your goal account or your savings account. In **Description**, write what it's for, for example "Bonus: February tuition" or "Bonus: emergency fund". If the goal and your savings go to the same account, make one transfer per share: the account balance shows the total, but each transfer is recorded with its purpose. A transfer moves the balance between your accounts without counting as spending.
 
 <!-- SCREENSHOT PENDING (Esteban): Transfer dialog from the payroll account to the goal account. Use a test account, no real user data. -->
 

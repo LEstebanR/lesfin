@@ -41,17 +41,18 @@ En **Transacciones**, toca **Agregar Transacción** y elige el tipo **Ingreso**.
 
 <!-- CAPTURA PENDIENTE (Esteban): diálogo "Agregar Transacción" con tipo Ingreso y la categoría "Prima". Usar una cuenta de prueba, sin datos reales de usuarios. -->
 
-### 2. Crea una cuenta para tu meta
+### 2. Elige una cuenta para tu meta
 
-En **Cuentas**, toca **Agregar Cuenta**, elige el tipo **Ahorros** y ponle el nombre de tu meta, por ejemplo "Meta: matrícula de febrero". En **Descripción** anota cuánto quieres juntar y para cuándo. Esa cuenta es tu meta: su balance te dice cuánto llevas.
+Lo ideal es que la meta tenga su propia cuenta, porque así su balance te dice cuánto llevas. Ten en cuenta que el plan Gratis admite **dos cuentas activas**; con Pro no hay límite.
+
+- **Si te queda espacio** (por ejemplo, solo tienes la cuenta donde te pagan): en **Cuentas**, toca **Agregar Cuenta**, elige el tipo **Ahorros** y ponle el nombre de tu meta, por ejemplo "Meta: matrícula de febrero". En **Descripción** anota cuánto quieres juntar y para cuándo.
+- **Si ya tienes dos cuentas en el plan Gratis** (la de nómina y una de ahorros): usa tu cuenta de ahorros existente también para la meta. En ese caso su balance mezcla el ahorro y la meta, así que la distinción la haces en la descripción de cada transferencia, como se explica en el paso siguiente.
 
 <!-- CAPTURA PENDIENTE (Esteban): diálogo "Agregar Cuenta" con tipo Ahorros y un nombre de meta de ejemplo. Usar una cuenta de prueba, sin datos reales de usuarios. -->
 
-Si todavía no tienes una cuenta separada para el ahorro o el fondo de emergencia, crea otra de tipo **Ahorros** para eso. Así cada bolsa tiene su propio balance.
-
 ### 3. Pasa el dinero con una transferencia
 
-Vuelve a **Transacciones**, toca **Agregar Transacción** y elige **Transferencia**. En **Cuenta de Origen** pon la cuenta donde te llegó la prima y en **Cuenta de Destino** la cuenta de tu meta. Haz lo mismo con la parte de ahorro. La transferencia mueve el saldo entre tus cuentas sin contarse como gasto.
+Vuelve a **Transacciones**, toca **Agregar Transacción** y elige **Transferencia**. En **Cuenta de Origen** pon la cuenta donde te llegó la prima y en **Cuenta de Destino** la cuenta de tu meta o tu cuenta de ahorros. En **Descripción** escribe para qué es, por ejemplo "Prima: matrícula de febrero" o "Prima: fondo de emergencia". Si la meta y el ahorro van a la misma cuenta, haz una transferencia para cada parte: el balance de la cuenta será el total, pero cada transferencia queda registrada con su propósito. La transferencia mueve el saldo entre tus cuentas sin contarse como gasto.
 
 <!-- CAPTURA PENDIENTE (Esteban): diálogo de Transferencia entre la cuenta de nómina y la cuenta de la meta. Usar una cuenta de prueba, sin datos reales de usuarios. -->
 
