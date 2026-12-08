@@ -274,18 +274,39 @@ export async function applyBillingEvent(
   const currentPeriodEnd = subscription.currentPeriodEnd ?? null
   // A revoked subscription (e.g. a lost dispute) ends now, even when Polar
   // still reports the end of a period that was canceled at period end.
-  // Storing that future endsAt would keep granting Pro until then.
+  // Storing that future endsAt would keep granting Pro until then. Any other
+  // event carrying a past endedAt (such as the subscription.updated Polar
+  // sends alongside the revoke) describes the same ended subscription.
   const endedAt = subscription.endedAt ?? null
-  const revokedAt = revoked ? (endedAt && endedAt < now ? endedAt : now) : null
+  const terminatedAt = revoked
+    ? endedAt && endedAt < now
+      ? endedAt
+      : now
+    : endedAt && endedAt <= now
+      ? endedAt
+      : null
   const endsAt =
-    revokedAt && (!subscription.endsAt || subscription.endsAt > revokedAt)
-      ? revokedAt
+    terminatedAt && (!subscription.endsAt || subscription.endsAt > terminatedAt)
+      ? terminatedAt
       : (subscription.endsAt ?? null)
   const status =
-    revoked && hasProAccess({ status: subscription.status, endsAt }, now)
+    terminatedAt && hasProAccess({ status: subscription.status, endsAt }, now)
       ? 'canceled'
       : subscription.status
   const pro = !revoked && hasProAccess({ status, endsAt }, now)
+
+  // Polar does not order deliveries, and the twin of a revoke carries the same
+  // modifiedAt: an event no newer than the stored one must not give back
+  // access that the stored row no longer grants.
+  if (
+    sameSubscription &&
+    pro &&
+    modifiedAt !== null &&
+    existing.providerModifiedAt?.getTime() === modifiedAt.getTime() &&
+    !hasProAccess(existing, now)
+  ) {
+    return 'ignored_stale'
+  }
 
   if (sameSubscription && existing.status === REFUNDED_STATUS) {
     // Only a new paid period (a renewal after the refund) restores access.
@@ -309,7 +330,7 @@ export async function applyBillingEvent(
     currentPeriodStart: subscription.currentPeriodStart ?? null,
     currentPeriodEnd,
     endsAt,
-    cancelAtPeriodEnd: revoked
+    cancelAtPeriodEnd: terminatedAt
       ? false
       : (subscription.cancelAtPeriodEnd ?? false),
     // Replacing the row must not keep the previous subscription's timestamp.
