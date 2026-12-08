@@ -1,11 +1,12 @@
 # The repo uses Bun (a single bun.lock at the root, with apps/mobile as a
 # workspace), so the ecosystem is `bun`: `npm` would not update bun.lock.
+# Only the root directory is listed: it already resolves the apps/mobile
+# workspace from the root bun.lock, and listing /apps/mobile on its own would
+# treat it as a separate project without a lockfile.
 version: 2
 updates:
   - package-ecosystem: bun
-    directories:
-      - /
-      - /apps/mobile
+    directory: /
     schedule:
       interval: weekly
       day: monday
