@@ -458,6 +458,43 @@ describe('order.refunded', () => {
     expect(plans.get('user_1')).toBe('PRO')
   })
 
+  it('acknowledges the refund of a double purchase that was never stored', async () => {
+    const { tx, plans, subscriptions } = await withActiveSubscription()
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const result = await applyBillingEvent(tx, {
+        eventType: 'order.refunded',
+        data: order({
+          subscriptionId: 'sub_2',
+          metadata: { userId: 'user_1' },
+        }),
+        productId: PRODUCT_ID,
+      })
+      expect(result).toBe('ignored_other_subscription')
+      expect(JSON.parse(warn.mock.calls[0][0] as string)).toMatchObject({
+        event: 'webhook.subscription_conflict',
+        userId: 'user_1',
+        storedSubscriptionId: 'sub_1',
+        incomingSubscriptionId: 'sub_2',
+      })
+    } finally {
+      warn.mockRestore()
+    }
+    expect(plans.get('user_1')).toBe('PRO')
+    expect(subscriptions.get('sub_1')).toMatchObject({ status: 'active' })
+  })
+
+  it('retries a refund when its user has no stored subscription yet', async () => {
+    const { tx } = createTx(['user_1'])
+    await expect(
+      applyBillingEvent(tx, {
+        eventType: 'order.refunded',
+        data: order({ metadata: { userId: 'user_1' } }),
+        productId: PRODUCT_ID,
+      })
+    ).rejects.toBeInstanceOf(BillingRetryError)
+  })
+
   it('uses the stored product when the order has no productId', async () => {
     const { tx, plans } = await withActiveSubscription()
     const result = await applyBillingEvent(tx, {

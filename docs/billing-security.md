@@ -126,7 +126,7 @@ Para resolverla:
 
 1. Confirmar con `storedSubscriptionId` cuál es la suscripción que guarda lesfin (`BillingSubscription.polarSubscriptionId`).
 2. En Polar, revocar la **otra** suscripción y reembolsar sus órdenes. No tocar la guardada.
-3. Confirmar que el `subscription.revoked` de la otra llegó como `ignored_superseded` y que `BillingSubscription` y `User.plan` del usuario no cambiaron.
+3. Confirmar que el `subscription.revoked` de la otra llegó como `ignored_superseded`, que cada `order.refunded` de sus órdenes llegó como `ignored_other_subscription` (no se reintenta: la otra suscripción nunca se guardó) y que `BillingSubscription` y `User.plan` del usuario no cambiaron. Si la orden no trae `metadata.userId` ni `customer.externalId`, el webhook no puede ligarla al usuario y Polar la reintenta: marcar ese evento como revisado en la conciliación.
 4. Anotarlo en el resultado de la conciliación.
 
 ## Go/no-go

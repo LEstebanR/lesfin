@@ -37,6 +37,8 @@ export type PolarOrderData = {
   subscriptionId?: string | null
   createdAt?: Date | null
   modifiedAt?: Date | null
+  customer?: { externalId?: string | null }
+  metadata?: { userId?: string | null }
 }
 
 export type BillingEventResult =
@@ -115,7 +117,8 @@ async function lockUser(tx: BillingTx, id: string) {
 async function applyRefund(
   tx: BillingTx,
   order: PolarOrderData,
-  productId: string | undefined
+  productId: string | undefined,
+  logContext: { correlationId?: string; eventId?: string }
 ): Promise<BillingEventResult> {
   if (order.productId && order.productId !== productId) return 'ignored_product'
   // Policy: only a full refund removes access. A partial refund is a goodwill
@@ -128,9 +131,31 @@ async function applyRefund(
     where: { polarSubscriptionId: order.subscriptionId },
     select: { userId: true },
   })
-  // The subscription event may not have been applied yet. Retry instead of
-  // acknowledging, or the refund would be lost.
   if (!found) {
+    // Refunding the second subscription of a double purchase: it was never
+    // stored because the user's row already holds another one, so retrying
+    // would never succeed.
+    const userId = resolveBillingUserId(order)
+    const stored = userId
+      ? await tx.billingSubscription.findUnique({
+          where: { userId },
+          select: { polarSubscriptionId: true },
+        })
+      : null
+    if (stored) {
+      billingLog('warn', 'webhook.subscription_conflict', {
+        ...logContext,
+        provider: 'polar',
+        eventType: 'order.refunded',
+        outcome: 'ignored_other_subscription',
+        userId,
+        storedSubscriptionId: stored.polarSubscriptionId,
+        incomingSubscriptionId: order.subscriptionId,
+      })
+      return 'ignored_other_subscription'
+    }
+    // The subscription event may not have been applied yet. Retry instead of
+    // acknowledging, or the refund would be lost.
     throw new BillingRetryError('Refunded subscription is not stored yet')
   }
   await lockUser(tx, found.userId)
@@ -224,7 +249,7 @@ export async function applyBillingEvent(
   }
 ): Promise<BillingEventResult> {
   if (eventType === 'order.refunded') {
-    return applyRefund(tx, data as PolarOrderData, productId)
+    return applyRefund(tx, data as PolarOrderData, productId, logContext)
   }
 
   let subscription: PolarSubscriptionData
