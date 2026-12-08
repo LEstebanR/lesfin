@@ -656,6 +656,57 @@ describe('subscription.revoked', () => {
     expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
   })
 
+  describe('revoke delivered together with its subscription.updated twin', () => {
+    const endedAt = new Date('2026-11-30T12:00:00.000Z')
+    const canceledAtPeriodEnd = {
+      status: 'canceled',
+      cancelAtPeriodEnd: true,
+      endsAt: FUTURE,
+      modifiedAt: NEWER,
+    }
+
+    async function deliver(
+      tx: Parameters<typeof applyBillingEvent>[0],
+      eventType: string,
+      overrides: Partial<PolarSubscriptionData>
+    ) {
+      return applyBillingEvent(tx, {
+        eventType,
+        data: subscription({ ...canceledAtPeriodEnd, ...overrides }),
+        productId: PRODUCT_ID,
+        now: NOW,
+      })
+    }
+
+    it('keeps the access removed when the twin with endedAt arrives after the revoke', async () => {
+      const { tx, plans, subscriptions } = createTx(['user_1'])
+      await deliver(tx, 'subscription.revoked', { endedAt })
+      await deliver(tx, 'subscription.updated', { endedAt })
+      expect(plans.get('user_1')).toBe('FREE')
+      expect(subscriptions.get('sub_1')).toMatchObject({ endsAt: endedAt })
+      expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
+    })
+
+    it('ignores a twin without endedAt that arrives after the revoke', async () => {
+      const { tx, plans, subscriptions } = createTx(['user_1'])
+      await deliver(tx, 'subscription.revoked', {})
+      const result = await deliver(tx, 'subscription.updated', {})
+      expect(result).toBe('ignored_stale')
+      expect(plans.get('user_1')).toBe('FREE')
+      expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
+    })
+
+    it('removes access when the revoke arrives after the twin', async () => {
+      const { tx, plans, subscriptions } = createTx(['user_1'])
+      await deliver(tx, 'subscription.updated', {})
+      expect(storedEntitlement(subscriptions, 'sub_1')).toBe('PRO')
+      const result = await deliver(tx, 'subscription.revoked', { endedAt })
+      expect(result).toBe('applied')
+      expect(plans.get('user_1')).toBe('FREE')
+      expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
+    })
+  })
+
   it('lets a new subscription of the same user replace the revoked one', async () => {
     const { tx, plans, subscriptions } = createTx(['user_1'])
     await applyBillingEvent(tx, {
