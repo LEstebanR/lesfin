@@ -65,7 +65,7 @@ Polar no garantiza el orden de entrega y reintenta con backoff, así que un `sub
 - `customer.state_changed` no trae una fecha comparable. Cuando reporta que no hay suscripción activa pero la suscripción local todavía da acceso, se ignora (`ignored_stale`) solo si el último evento aplicado tiene menos de 10 minutos, porque puede describir el estado previo a ese evento. Pasado ese margen, se toma como verdad: la suscripción local pasa a `canceled` con `endsAt` igual a ese momento y el usuario a FREE. Es la red de seguridad cuando se pierde un `subscription.revoked`.
 - La acción de cancelar desde la app aplica las mismas reglas: no escribe si ya hay un estado más nuevo de Polar o si la suscripción fue reembolsada.
 
-El resultado de cada evento queda en el log `webhook.processed` en el campo `outcome`. Los resultados que descartan algo que hay que revisar (`ignored_unknown_user`, `ignored_refunded`, `ignored_superseded`) también generan un log `warn` con nombre `webhook.<outcome>`.
+El resultado de cada evento queda en el log `webhook.processed` en el campo `outcome`. Los resultados que descartan algo que hay que revisar (`ignored_unknown_user`, `ignored_refunded`, `ignored_superseded`, `ignored_other_subscription`) también generan un log `warn` con nombre `webhook.<outcome>`. Los dos últimos generan además un `warn` `webhook.subscription_conflict` con `userId`, `storedSubscriptionId` e `incomingSubscriptionId`.
 
 ## Revisión de un pago fallido
 
@@ -111,7 +111,23 @@ Hacerla el primer día hábil de cada mes, sobre el mes anterior. Es de solo lec
 5. **Eventos no procesados.** `SELECT * FROM "BillingWebhookEvent" WHERE status <> 'processed'` debe estar vacío. Revisar también entregas fallidas en el panel de webhooks de Polar.
 6. Anotar el resultado (fecha, totales, diferencias y acción tomada).
 
-Un usuario tiene una sola fila en `BillingSubscription`: la suscripción que hoy define su acceso. Si Polar reporta otra suscripción del mismo usuario (por ejemplo, una compra después de un reembolso), esa fila se reemplaza, salvo que el evento sea más viejo que lo guardado (`ignored_stale`) o que no dé acceso mientras la actual sí lo da (`ignored_superseded`). El historial de la suscripción anterior queda en Polar y en `BillingWebhookEvent`.
+Un usuario tiene una sola fila en `BillingSubscription`: la suscripción que hoy define su acceso. Si Polar reporta otra suscripción del mismo usuario (por ejemplo, una compra después de un reembolso), esa fila se reemplaza solo si la actual ya no da acceso y el evento no es más viejo que lo guardado (`ignored_stale`). Mientras la fila actual dé acceso, un evento de otra suscripción se ignora: `ignored_superseded` si esa otra no da acceso, `ignored_other_subscription` si también la da (doble compra). El historial de la suscripción anterior queda en Polar y en `BillingWebhookEvent`.
+
+### Doble compra
+
+`createProCheckout` no crea un checkout si el usuario ya tiene una suscripción con acceso (log `checkout.already_subscribed`; la UI muestra un aviso). Aun así puede haber dos suscripciones Pro activas del mismo usuario, por ejemplo si abrió dos checkouts antes de que llegara el primer webhook. En ese caso lesfin sigue con la suscripción guardada y no alterna entre las dos, pero la otra sigue cobrando y cancelar desde la app no la toca.
+
+Para detectarla en la conciliación:
+
+1. Buscar en los logs de producción `webhook.subscription_conflict` con `outcome=ignored_other_subscription` en el mes.
+2. En la exportación de Polar del paso 1, buscar clientes con más de una suscripción del producto Pro en estado `active`, `trialing` o `past_due`.
+
+Para resolverla:
+
+1. Confirmar con `storedSubscriptionId` cuál es la suscripción que guarda lesfin (`BillingSubscription.polarSubscriptionId`).
+2. En Polar, revocar la **otra** suscripción y reembolsar sus órdenes. No tocar la guardada.
+3. Confirmar que el `subscription.revoked` de la otra llegó como `ignored_superseded` y que `BillingSubscription` y `User.plan` del usuario no cambiaron.
+4. Anotarlo en el resultado de la conciliación.
 
 ## Go/no-go
 

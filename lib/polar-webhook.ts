@@ -1,4 +1,5 @@
 import { hasProAccess } from '@/lib/billing-entitlements'
+import { billingLog } from '@/lib/billing-observability'
 import type { Prisma } from '@prisma/client'
 
 export type BillingTx = Pick<
@@ -48,12 +49,14 @@ export type BillingEventResult =
   | 'ignored_partial_refund'
   | 'ignored_past_period_refund'
   | 'ignored_superseded'
+  | 'ignored_other_subscription'
 
 // Outcomes that skip something a person may need to look at.
 export const WARN_OUTCOMES: ReadonlySet<BillingEventResult> = new Set([
   'ignored_unknown_user',
   'ignored_refunded',
   'ignored_superseded',
+  'ignored_other_subscription',
 ])
 
 // Thrown to roll back the transaction and answer 500, so Polar retries the
@@ -211,11 +214,13 @@ export async function applyBillingEvent(
     data,
     productId,
     now = new Date(),
+    logContext = {},
   }: {
     eventType: string
     data: PolarSubscriptionData | PolarCustomerStateData | PolarOrderData
     productId: string | undefined
     now?: Date
+    logContext?: { correlationId?: string; eventId?: string }
   }
 ): Promise<BillingEventResult> {
   if (eventType === 'order.refunded') {
@@ -251,8 +256,10 @@ export async function applyBillingEvent(
 
   // A user has a single BillingSubscription row: the subscription that
   // currently defines their access. A different Polar subscription (e.g. a
-  // purchase after a refund) replaces it unless it is older or would remove
-  // access that the current one still grants.
+  // purchase after a refund) replaces it only when it is not older and the
+  // current one no longer grants access. Otherwise two paid subscriptions
+  // (a double purchase) would keep swapping the row, and canceling from the
+  // app would only cancel whichever one is stored.
   const existing = await tx.billingSubscription.findUnique({
     where: { userId },
     select: {
@@ -286,8 +293,18 @@ export async function applyBillingEvent(
       return 'ignored_refunded'
     }
   }
-  if (existing && !sameSubscription && !pro && hasProAccess(existing, now)) {
-    return 'ignored_superseded'
+  if (existing && !sameSubscription && hasProAccess(existing, now)) {
+    const outcome = pro ? 'ignored_other_subscription' : 'ignored_superseded'
+    billingLog('warn', 'webhook.subscription_conflict', {
+      ...logContext,
+      provider: 'polar',
+      eventType,
+      outcome,
+      userId,
+      storedSubscriptionId: existing.polarSubscriptionId,
+      incomingSubscriptionId: subscription.id,
+    })
+    return outcome
   }
   const fields = {
     polarSubscriptionId: subscription.id,
