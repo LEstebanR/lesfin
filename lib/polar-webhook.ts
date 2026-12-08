@@ -272,15 +272,22 @@ export async function applyBillingEvent(
   })
   const sameSubscription = existing?.polarSubscriptionId === subscription.id
   const modifiedAt = providerTimestamp(subscription)
-  if (isStaleEvent(modifiedAt, existing?.providerModifiedAt)) {
-    return 'ignored_stale'
-  }
-
   const endsAt = subscription.endsAt ?? null
   const currentPeriodEnd = subscription.currentPeriodEnd ?? null
   const pro =
     eventType !== 'subscription.revoked' &&
     hasProAccess({ status: subscription.status, endsAt }, now)
+  const conflictsWithStored =
+    !!existing && !sameSubscription && hasProAccess(existing, now)
+
+  // A late first event of another paid subscription is still a double
+  // purchase: it falls through to the conflict below, which never writes.
+  if (
+    isStaleEvent(modifiedAt, existing?.providerModifiedAt) &&
+    !(conflictsWithStored && pro)
+  ) {
+    return 'ignored_stale'
+  }
 
   if (sameSubscription && existing.status === REFUNDED_STATUS) {
     // Only a new paid period (a renewal after the refund) restores access.
@@ -293,7 +300,7 @@ export async function applyBillingEvent(
       return 'ignored_refunded'
     }
   }
-  if (existing && !sameSubscription && hasProAccess(existing, now)) {
+  if (conflictsWithStored) {
     const outcome = pro ? 'ignored_other_subscription' : 'ignored_superseded'
     billingLog('warn', 'webhook.subscription_conflict', {
       ...logContext,

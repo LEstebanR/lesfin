@@ -547,8 +547,12 @@ describe('replacing a user subscription', () => {
       productId: PRODUCT_ID,
     })
     const result = await applyBillingEvent(tx, {
-      eventType: 'subscription.active',
-      data: subscription({ id: 'sub_1', modifiedAt: OLDER }),
+      eventType: 'subscription.canceled',
+      data: subscription({
+        id: 'sub_1',
+        status: 'canceled',
+        modifiedAt: OLDER,
+      }),
       productId: PRODUCT_ID,
     })
     expect(result).toBe('ignored_stale')
@@ -619,6 +623,38 @@ describe('two paid subscriptions of the same user', () => {
     expect(subscriptions.get('sub_1')).toMatchObject({
       status: 'active',
       providerModifiedAt: OLDER,
+    })
+  })
+
+  it('reports a double purchase whose first event arrives late', async () => {
+    const { tx, plans, subscriptions } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: subscription({ id: 'sub_1', modifiedAt: NEWER }),
+      productId: PRODUCT_ID,
+    })
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const result = await applyBillingEvent(tx, {
+        eventType: 'subscription.active',
+        data: subscription({ id: 'sub_2', modifiedAt: OLDER }),
+        productId: PRODUCT_ID,
+      })
+      expect(result).toBe('ignored_other_subscription')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(warn.mock.calls[0][0] as string)).toMatchObject({
+        event: 'webhook.subscription_conflict',
+        storedSubscriptionId: 'sub_1',
+        incomingSubscriptionId: 'sub_2',
+      })
+    } finally {
+      warn.mockRestore()
+    }
+    expect(plans.get('user_1')).toBe('PRO')
+    expect(subscriptions.size).toBe(1)
+    expect(subscriptions.get('sub_1')).toMatchObject({
+      status: 'active',
+      providerModifiedAt: NEWER,
     })
   })
 
