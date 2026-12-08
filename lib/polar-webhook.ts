@@ -14,6 +14,7 @@ export type PolarSubscriptionData = {
   currentPeriodStart?: Date | null
   currentPeriodEnd?: Date | null
   endsAt?: Date | null
+  endedAt?: Date | null
   cancelAtPeriodEnd?: boolean
   createdAt?: Date | null
   modifiedAt?: Date | null
@@ -269,11 +270,22 @@ export async function applyBillingEvent(
     return 'ignored_stale'
   }
 
-  const endsAt = subscription.endsAt ?? null
+  const revoked = eventType === 'subscription.revoked'
   const currentPeriodEnd = subscription.currentPeriodEnd ?? null
-  const pro =
-    eventType !== 'subscription.revoked' &&
-    hasProAccess({ status: subscription.status, endsAt }, now)
+  // A revoked subscription (e.g. a lost dispute) ends now, even when Polar
+  // still reports the end of a period that was canceled at period end.
+  // Storing that future endsAt would keep granting Pro until then.
+  const endedAt = subscription.endedAt ?? null
+  const revokedAt = revoked ? (endedAt && endedAt < now ? endedAt : now) : null
+  const endsAt =
+    revokedAt && (!subscription.endsAt || subscription.endsAt > revokedAt)
+      ? revokedAt
+      : (subscription.endsAt ?? null)
+  const status =
+    revoked && hasProAccess({ status: subscription.status, endsAt }, now)
+      ? 'canceled'
+      : subscription.status
+  const pro = !revoked && hasProAccess({ status, endsAt }, now)
 
   if (sameSubscription && existing.status === REFUNDED_STATUS) {
     // Only a new paid period (a renewal after the refund) restores access.
@@ -282,7 +294,7 @@ export async function applyBillingEvent(
       currentPeriodEnd !== null &&
       (existing.currentPeriodEnd === null ||
         currentPeriodEnd > existing.currentPeriodEnd)
-    if (!renewed && eventType !== 'subscription.revoked') {
+    if (!renewed && !revoked) {
       return 'ignored_refunded'
     }
   }
@@ -293,11 +305,13 @@ export async function applyBillingEvent(
     polarSubscriptionId: subscription.id,
     polarCustomerId: subscription.customerId,
     productId: subscription.productId,
-    status: subscription.status,
+    status,
     currentPeriodStart: subscription.currentPeriodStart ?? null,
     currentPeriodEnd,
     endsAt,
-    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd ?? false,
+    cancelAtPeriodEnd: revoked
+      ? false
+      : (subscription.cancelAtPeriodEnd ?? false),
     // Replacing the row must not keep the previous subscription's timestamp.
     providerModifiedAt: modifiedAt ?? (sameSubscription ? undefined : null),
   }
