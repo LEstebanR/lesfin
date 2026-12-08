@@ -1,0 +1,45 @@
+# The repo uses Bun (a single bun.lock at the root, with apps/mobile as a
+# workspace), so the ecosystem is `bun`: `npm` would not update bun.lock.
+# Only the root directory is listed: it already resolves the apps/mobile
+# workspace from the root bun.lock, and listing /apps/mobile on its own would
+# treat it as a separate project without a lockfile.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Bogota
+    open-pull-requests-limit: 5
+    groups:
+      # Security fixes arrive grouped into one PR per run, separate from the
+      # routine bumps so they can be merged first.
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - '*'
+    ignore:
+      # Migrated by hand: Next.js 16, and a new Expo SDK, whose expo-*,
+      # react-native and React versions must move together.
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: eslint-config-next
+        update-types: [version-update:semver-major]
+      - dependency-name: expo
+        update-types: [version-update:semver-major]
+      - dependency-name: expo-*
+        update-types: [version-update:semver-major]
+      - dependency-name: '@expo/*'
+        update-types: [version-update:semver-major]
+      - dependency-name: react-native
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      - dependency-name: react-native-*
+        update-types: [version-update:semver-major]

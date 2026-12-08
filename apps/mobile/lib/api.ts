@@ -26,7 +26,9 @@ async function request<T>(
 ): Promise<T> {
   // The expo client keeps the better-auth session cookie in SecureStore;
   // the API authenticates with the very same session as the web.
-  const headers: Record<string, string> = { Cookie: authClient.getCookie() }
+  const headers: Record<string, string> = {
+    Cookie: await authClient.getCookie(),
+  }
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
 
   let res: Response
