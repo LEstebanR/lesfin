@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
+import { resolveEntitlementPlan } from './billing-entitlements'
 import {
   BillingRetryError,
   type BillingTx,
@@ -576,5 +577,122 @@ describe('replacing a user subscription', () => {
     expect(result).toBe('ignored_superseded')
     expect(plans.get('user_1')).toBe('PRO')
     expect(subscriptions.get('sub_2')).toMatchObject({ status: 'active' })
+  })
+})
+
+describe('subscription.revoked', () => {
+  const NOW = new Date('2026-12-01T00:00:00.000Z')
+  const FUTURE = new Date('2099-01-01T00:00:00.000Z')
+
+  function storedEntitlement(
+    subscriptions: Map<string, Record<string, unknown>>,
+    id: string
+  ) {
+    const row = subscriptions.get(id) as { status: string; endsAt: Date | null }
+    return resolveEntitlementPlan('USER', row, NOW)
+  }
+
+  it('removes access even when Polar reports a future endsAt', async () => {
+    const { tx, plans, subscriptions } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.canceled',
+      data: subscription({
+        status: 'canceled',
+        cancelAtPeriodEnd: true,
+        endsAt: FUTURE,
+        modifiedAt: OLDER,
+      }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    expect(storedEntitlement(subscriptions, 'sub_1')).toBe('PRO')
+
+    const result = await applyBillingEvent(tx, {
+      eventType: 'subscription.revoked',
+      data: subscription({
+        status: 'canceled',
+        cancelAtPeriodEnd: true,
+        endsAt: FUTURE,
+        modifiedAt: NEWER,
+      }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    expect(result).toBe('applied')
+    expect(plans.get('user_1')).toBe('FREE')
+    expect(subscriptions.get('sub_1')).toMatchObject({
+      status: 'canceled',
+      endsAt: NOW,
+      cancelAtPeriodEnd: false,
+    })
+    expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
+  })
+
+  it('stores the endedAt reported by Polar', async () => {
+    const { tx, subscriptions } = createTx(['user_1'])
+    const endedAt = new Date('2026-11-30T12:00:00.000Z')
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.revoked',
+      data: subscription({ status: 'canceled', endsAt: FUTURE, endedAt }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    expect(subscriptions.get('sub_1')).toMatchObject({ endsAt: endedAt })
+    expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
+  })
+
+  it('never stores an access status for a revoked subscription', async () => {
+    const { tx, subscriptions } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.revoked',
+      data: subscription({ status: 'active' }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    expect(subscriptions.get('sub_1')).toMatchObject({
+      status: 'canceled',
+      endsAt: NOW,
+    })
+    expect(storedEntitlement(subscriptions, 'sub_1')).toBe('FREE')
+  })
+
+  it('lets a new subscription of the same user replace the revoked one', async () => {
+    const { tx, plans, subscriptions } = createTx(['user_1'])
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.revoked',
+      data: subscription({
+        status: 'canceled',
+        endsAt: FUTURE,
+        modifiedAt: OLDER,
+      }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    const incomplete = await applyBillingEvent(tx, {
+      eventType: 'subscription.created',
+      data: subscription({
+        id: 'sub_2',
+        status: 'incomplete',
+        modifiedAt: NEWER,
+      }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    expect(incomplete).toBe('applied')
+    expect(subscriptions.size).toBe(1)
+    expect(subscriptions.get('sub_2')).toMatchObject({ status: 'incomplete' })
+
+    const active = await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: subscription({
+        id: 'sub_2',
+        modifiedAt: new Date('2026-10-03T00:00:00.000Z'),
+      }),
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    expect(active).toBe('applied')
+    expect(plans.get('user_1')).toBe('PRO')
+    expect(storedEntitlement(subscriptions, 'sub_2')).toBe('PRO')
   })
 })
