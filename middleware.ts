@@ -33,7 +33,14 @@ export function middleware(request: NextRequest) {
     request: { headers: requestHeaders },
   })
 
-  if (!sessionCookie) rememberAttribution(request, response)
+  if (!sessionCookie) {
+    rememberAttribution(request, response)
+  } else if (request.cookies.has(ATTRIBUTION_COOKIE)) {
+    // Saved with the account at signup (or not needed for an existing one).
+    // Clearing it stops the next account created on this device from
+    // inheriting it.
+    response.cookies.delete(ATTRIBUTION_COOKIE)
+  }
 
   return response
 }
