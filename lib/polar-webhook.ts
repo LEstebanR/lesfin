@@ -118,7 +118,8 @@ async function applyRefund(
   tx: BillingTx,
   order: PolarOrderData,
   productId: string | undefined,
-  logContext: { correlationId?: string; eventId?: string }
+  logContext: { correlationId?: string; eventId?: string },
+  now: Date
 ): Promise<BillingEventResult> {
   if (order.productId && order.productId !== productId) return 'ignored_product'
   // Policy: only a full refund removes access. A partial refund is a goodwill
@@ -132,17 +133,19 @@ async function applyRefund(
     select: { userId: true },
   })
   if (!found) {
-    // Refunding the second subscription of a double purchase: it was never
-    // stored because the user's row already holds another one, so retrying
-    // would never succeed.
+    // Refunding the second subscription of a double purchase: it is never
+    // stored while the user's row grants access, so retrying would never
+    // succeed. A row without access will be replaced by this subscription's
+    // own event, so the refund must keep retrying until then.
     const userId = resolveBillingUserId(order)
-    const stored = userId
-      ? await tx.billingSubscription.findUnique({
-          where: { userId },
-          select: { polarSubscriptionId: true },
-        })
-      : null
-    if (stored) {
+    const stored =
+      userId && (await lockUser(tx, userId))
+        ? await tx.billingSubscription.findUnique({
+            where: { userId },
+            select: { polarSubscriptionId: true, status: true, endsAt: true },
+          })
+        : null
+    if (stored && hasProAccess(stored, now)) {
       billingLog('warn', 'webhook.subscription_conflict', {
         ...logContext,
         provider: 'polar',
@@ -249,7 +252,7 @@ export async function applyBillingEvent(
   }
 ): Promise<BillingEventResult> {
   if (eventType === 'order.refunded') {
-    return applyRefund(tx, data as PolarOrderData, productId, logContext)
+    return applyRefund(tx, data as PolarOrderData, productId, logContext, now)
   }
 
   let subscription: PolarSubscriptionData

@@ -484,6 +484,28 @@ describe('order.refunded', () => {
     expect(subscriptions.get('sub_1')).toMatchObject({ status: 'active' })
   })
 
+  it('retries the refund of a repurchase whose event has not arrived yet', async () => {
+    const { tx, plans, subscriptions } = await withActiveSubscription()
+    await applyBillingEvent(tx, {
+      eventType: 'order.refunded',
+      data: order(),
+      productId: PRODUCT_ID,
+    })
+    expect(subscriptions.get('sub_1')).toMatchObject({ status: 'refunded' })
+    await expect(
+      applyBillingEvent(tx, {
+        eventType: 'order.refunded',
+        data: order({
+          id: 'ord_2',
+          subscriptionId: 'sub_2',
+          metadata: { userId: 'user_1' },
+        }),
+        productId: PRODUCT_ID,
+      })
+    ).rejects.toBeInstanceOf(BillingRetryError)
+    expect(plans.get('user_1')).toBe('FREE')
+  })
+
   it('retries a refund when its user has no stored subscription yet', async () => {
     const { tx } = createTx(['user_1'])
     await expect(
