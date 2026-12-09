@@ -2,23 +2,13 @@ import { HtmlLang } from '@/components/html-lang'
 import { LanguageProvider } from '@/components/language-provider'
 import { siteUrl } from '@/lib/site'
 import { Analytics } from '@vercel/analytics/next'
+import { GeistMono } from 'geist/font/mono'
+import { GeistSans } from 'geist/font/sans'
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
 import { headers } from 'next/headers'
 import { Toaster } from 'sonner'
 
 import './globals.css'
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -76,7 +66,7 @@ export default async function RootLayout({
   return (
     <html lang={lang}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} flex w-full flex-col antialiased`}
+        className={`${GeistSans.variable} ${GeistMono.variable} flex w-full flex-col antialiased`}
       >
         <HtmlLang />
         <LanguageProvider>
