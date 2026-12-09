@@ -192,10 +192,15 @@ export function useAdminUsers(page: number, search: string) {
   })
 }
 
-export function useAdminSignupsBySource(from: string, to: string) {
+export function useAdminSignupsBySource(
+  from: string,
+  to: string,
+  enabled: boolean
+) {
   return useQuery({
     queryKey: queryKeys.adminSignupsBySource(from, to),
     queryFn: () => getAdminSignupsBySource(from, to),
+    enabled,
     placeholderData: keepPreviousData,
     retry: false,
   })

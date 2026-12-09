@@ -21,6 +21,15 @@ export function parseSignupDateRange(
   return { gte, lt }
 }
 
+export function isValidSignupDateRange(from: string, to: string): boolean {
+  try {
+    parseSignupDateRange(from, to)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export type SignupSourceRow = { source: string | null; signups: number }
 
 // `source: null` groups attributed signups without utm_source (only `ref`,

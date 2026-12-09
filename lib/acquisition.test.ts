@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
-import { parseSignupDateRange, summarizeSignupsBySource } from './acquisition'
+import {
+  isValidSignupDateRange,
+  parseSignupDateRange,
+  summarizeSignupsBySource,
+} from './acquisition'
 
 describe('parseSignupDateRange', () => {
   it('includes the whole last day', () => {
@@ -20,6 +24,15 @@ describe('parseSignupDateRange', () => {
     expect(() => parseSignupDateRange('2026-12-07', '2026-12-01')).toThrow()
     expect(() => parseSignupDateRange('2024-01-01', '2026-12-01')).toThrow()
     expect(() => parseSignupDateRange('2026-13-01', '2026-13-02')).toThrow()
+  })
+})
+
+describe('isValidSignupDateRange', () => {
+  it('accepts a range of up to a year and rejects the rest', () => {
+    expect(isValidSignupDateRange('2026-01-01', '2026-12-31')).toBe(true)
+    expect(isValidSignupDateRange('2026-12-08', '2026-12-07')).toBe(false)
+    expect(isValidSignupDateRange('2025-01-01', '2026-12-31')).toBe(false)
+    expect(isValidSignupDateRange('', '2026-12-31')).toBe(false)
   })
 })
 

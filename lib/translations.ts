@@ -341,6 +341,7 @@ export const translations = {
       unattributed: 'Unattributed (direct, mobile or before tracking)',
       totalSignups: 'Total signups',
       invalidRange: 'Pick a valid range of up to one year.',
+      signupsBySourceFailed: 'Failed to load signups. Please try again.',
     },
     auth: {
       loginTitle: 'Welcome back!',
@@ -1355,6 +1356,8 @@ export const translations = {
       unattributed: 'Sin atribución (directo, móvil o antes del seguimiento)',
       totalSignups: 'Total de registros',
       invalidRange: 'Elige un rango válido de hasta un año.',
+      signupsBySourceFailed:
+        'No se pudieron cargar los registros. Inténtalo de nuevo.',
     },
     auth: {
       loginTitle: '¡Bienvenido de nuevo!',

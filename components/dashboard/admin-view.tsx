@@ -2,6 +2,7 @@
 
 import { useLanguage } from '@/components/language-provider'
 import { Loader } from '@/components/ui/loader'
+import { isValidSignupDateRange } from '@/lib/acquisition'
 import {
   useAdminFeedback,
   useAdminSignupsBySource,
@@ -73,7 +74,12 @@ function SignupsBySourceCard() {
   const { t } = useLanguage()
   const [from, setFrom] = useState(() => daysAgoIso(29))
   const [to, setTo] = useState(() => daysAgoIso(0))
-  const { data, isLoading, isError } = useAdminSignupsBySource(from, to)
+  const rangeIsValid = isValidSignupDateRange(from, to)
+  const { data, isLoading, isError } = useAdminSignupsBySource(
+    from,
+    to,
+    rangeIsValid
+  )
 
   return (
     <Card>
@@ -105,8 +111,12 @@ function SignupsBySourceCard() {
           </label>
         </div>
 
-        {isError ? (
+        {!rangeIsValid ? (
           <p className="text-destructive text-sm">{t('admin.invalidRange')}</p>
+        ) : isError ? (
+          <p className="text-destructive text-sm">
+            {t('admin.signupsBySourceFailed')}
+          </p>
         ) : isLoading || !data ? (
           <Loader className="m-auto" />
         ) : (
