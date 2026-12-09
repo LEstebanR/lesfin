@@ -707,6 +707,33 @@ describe('subscription.revoked', () => {
     })
   })
 
+  it('recovers access after a late empty customer state with a same-modifiedAt resend', async () => {
+    const { tx, plans } = createTx(['user_1'])
+    const later = new Date(NOW.getTime() + 60 * 60 * 1000)
+    const active = subscription({ modifiedAt: NOW })
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: active,
+      productId: PRODUCT_ID,
+      now: NOW,
+    })
+    await applyBillingEvent(tx, {
+      eventType: 'customer.state_changed',
+      data: { id: 'cus_1', externalId: 'user_1', activeSubscriptions: [] },
+      productId: PRODUCT_ID,
+      now: later,
+    })
+    expect(plans.get('user_1')).toBe('FREE')
+    const result = await applyBillingEvent(tx, {
+      eventType: 'subscription.active',
+      data: active,
+      productId: PRODUCT_ID,
+      now: later,
+    })
+    expect(result).toBe('applied')
+    expect(plans.get('user_1')).toBe('PRO')
+  })
+
   it('lets a new subscription of the same user replace the revoked one', async () => {
     const { tx, plans, subscriptions } = createTx(['user_1'])
     await applyBillingEvent(tx, {

@@ -296,11 +296,14 @@ export async function applyBillingEvent(
   const pro = !revoked && hasProAccess({ status, endsAt }, now)
 
   // Polar does not order deliveries, and the twin of a revoke carries the same
-  // modifiedAt: an event no newer than the stored one must not give back
-  // access that the stored row no longer grants.
+  // modifiedAt and status: a canceled event no newer than the stored one must
+  // not give back access that the stored row no longer grants. An active
+  // payload with the same modifiedAt still applies, so a manual resend can
+  // recover from a late empty customer.state_changed.
   if (
     sameSubscription &&
     pro &&
+    subscription.status === 'canceled' &&
     modifiedAt !== null &&
     existing.providerModifiedAt?.getTime() === modifiedAt.getTime() &&
     !hasProAccess(existing, now)
