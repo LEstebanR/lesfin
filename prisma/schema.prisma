@@ -228,6 +228,7 @@ model User {
   oauthAuthorizationCodes OAuthAuthorizationCode[]
   oauthAccessTokens       OAuthAccessToken[]
   billingSubscription     BillingSubscription?
+  acquisitionAttribution  AcquisitionAttribution?
 
   @@unique([email])
   @@map("user")
@@ -360,6 +361,25 @@ model Feedback {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// First-touch acquisition source, saved once when the user signs up.
+model AcquisitionAttribution {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmTerm     String?
+  utmContent  String?
+  ref         String?
+  landingPath String?
+  firstSeenAt DateTime
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("acquisition_attribution")
 }
 
 model Debt {

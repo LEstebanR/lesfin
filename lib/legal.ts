@@ -6,7 +6,7 @@ import type { Language } from '@/lib/translations'
 export const LEGAL_INFO = {
   // Personal address for now; replace with a company one once it exists.
   contactEmail: 'lesteban.dev@gmail.com',
-  lastUpdated: '2026-12-05',
+  lastUpdated: '2026-12-09',
 }
 
 export const PENDING_MARKER = /(\[PENDIENTE:[^\]]*\])/
@@ -52,6 +52,7 @@ const privacyEn: LegalDocument = {
           'Billing status: your plan and the identifiers, status, and renewal dates of your Pro subscription, as reported by Polar. Card and payment details are handled by Polar and never reach LESFin.',
           'AI assistant access (MCP): the names of the API keys you create, plus hashed versions of those keys and of OAuth tokens, when they were last used, and the results of recent write requests so retries do not create duplicates.',
           'Feedback messages you send from the app.',
+          'How you found LESFin: if you arrive through a link with campaign parameters (utm_source, utm_medium, utm_campaign, utm_term, utm_content or ref), we keep those values, the page you landed on, and the date in a cookie for up to 30 days. If you sign up during that time, they are saved once with your account and never updated afterwards. We only use them, in aggregate, to see which channels bring new users.',
           'Session data: a session cookie, plus the IP address and browser user agent associated with each active session.',
           'Website analytics: Vercel Web Analytics records aggregated page views (page, referrer, country, device type) without cookies and without identifying you.',
           'Product analytics and errors: on www.lesfin.app we use PostHog to record the pages you visit, errors in the app, and which features you use (for example, that you created an account or a transaction, and its type). These events are linked to your LESFin user identifier, never to your email or name, and never include amounts, balances, descriptions, or account names. Your IP address is discarded, and session recording is off.',
@@ -109,7 +110,7 @@ const privacyEn: LegalDocument = {
     {
       heading: 'Cookies and local storage',
       blocks: [
-        'LESFin uses a strictly necessary session cookie to keep you signed in, and stores your language preference in your browser’s local storage. PostHog also stores an analytics identifier in local storage. We do not use advertising or cross-site tracking cookies.',
+        'LESFin uses a strictly necessary session cookie to keep you signed in and, only when you arrive through a campaign link, a first-party cookie with that campaign’s parameters (see “What we store”). It stores your language preference in your browser’s local storage. PostHog also stores an analytics identifier in local storage. We do not use advertising or cross-site tracking cookies.',
       ],
     },
     {
@@ -159,6 +160,7 @@ const privacyEs: LegalDocument = {
           'Estado de facturación: tu plan y los identificadores, estado y fechas de renovación de tu suscripción Pro, según los reporta Polar. Los datos de tarjeta y pago los maneja Polar y nunca llegan a LESFin.',
           'Acceso de asistentes de IA (MCP): los nombres de las API keys que crees, versiones hasheadas de esas keys y de los tokens OAuth, cuándo se usaron por última vez y el resultado de escrituras recientes para que los reintentos no creen duplicados.',
           'Los mensajes de feedback que envías desde la app.',
+          'Cómo llegaste a LESFin: si entras por un enlace con parámetros de campaña (utm_source, utm_medium, utm_campaign, utm_term, utm_content o ref), guardamos esos valores, la página por la que entraste y la fecha en una cookie durante hasta 30 días. Si te registras en ese tiempo, se guardan una sola vez con tu cuenta y no se actualizan después. Solo los usamos, en conjunto, para saber qué canales traen usuarios nuevos.',
           'Datos de sesión: una cookie de sesión, y la dirección IP y el user agent del navegador asociados a cada sesión activa.',
           'Analítica del sitio: Vercel Web Analytics registra visitas agregadas (página, referente, país, tipo de dispositivo) sin cookies y sin identificarte.',
           'Analítica de producto y errores: en www.lesfin.app usamos PostHog para registrar las páginas que visitas, los errores de la app y qué funciones usas (por ejemplo, que creaste una cuenta o una transacción, y su tipo). Estos eventos se asocian a tu identificador de usuario de LESFin, nunca a tu correo ni a tu nombre, y nunca incluyen montos, saldos, descripciones ni nombres de cuentas. Tu dirección IP se descarta y la grabación de sesiones está desactivada.',
@@ -216,7 +218,7 @@ const privacyEs: LegalDocument = {
     {
       heading: 'Cookies y almacenamiento local',
       blocks: [
-        'LESFin usa una cookie de sesión estrictamente necesaria para mantenerte conectado, y guarda tu preferencia de idioma en el almacenamiento local del navegador. PostHog también guarda un identificador de analítica en el almacenamiento local. No usamos cookies de publicidad ni de rastreo entre sitios.',
+        'LESFin usa una cookie de sesión estrictamente necesaria para mantenerte conectado y, solo si llegas por un enlace de campaña, una cookie propia con los parámetros de esa campaña (ver “Qué datos guardamos”). Guarda tu preferencia de idioma en el almacenamiento local del navegador. PostHog también guarda un identificador de analítica en el almacenamiento local. No usamos cookies de publicidad ni de rastreo entre sitios.',
       ],
     },
     {

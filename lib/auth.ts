@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 
 import { prisma } from './prisma'
+import { recordSignupAttribution } from './signup-attribution'
 import { siteUrl } from './site'
 
 export const baseURL =
@@ -31,6 +32,18 @@ export const auth = betterAuth({
   }),
   account: {
     modelName: 'authAccount',
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user, context) => {
+          await recordSignupAttribution(
+            user.id,
+            context?.request?.headers ?? context?.headers
+          )
+        },
+      },
+    },
   },
   socialProviders: {
     google: {

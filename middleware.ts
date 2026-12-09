@@ -1,3 +1,8 @@
+import {
+  ATTRIBUTION_COOKIE,
+  ATTRIBUTION_COOKIE_MAX_AGE,
+  attributionCookieValue,
+} from '@/lib/attribution'
 import { htmlLangForPath, isAuthenticatedEntry } from '@/lib/locale-routes'
 import { getSessionCookie } from 'better-auth/cookies'
 import { type NextRequest, NextResponse } from 'next/server'
@@ -24,8 +29,29 @@ export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set('x-html-lang', htmlLangForPath(pathname))
 
-  return NextResponse.next({
+  const response = NextResponse.next({
     request: { headers: requestHeaders },
+  })
+
+  if (!sessionCookie) rememberAttribution(request, response)
+
+  return response
+}
+
+function rememberAttribution(request: NextRequest, response: NextResponse) {
+  const value = attributionCookieValue(
+    request.nextUrl.search,
+    request.nextUrl.pathname,
+    request.cookies.get(ATTRIBUTION_COOKIE)?.value
+  )
+  if (!value) return
+
+  response.cookies.set(ATTRIBUTION_COOKIE, value, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: ATTRIBUTION_COOKIE_MAX_AGE,
   })
 }
 

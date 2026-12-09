@@ -2,7 +2,12 @@
 
 import { useLanguage } from '@/components/language-provider'
 import { Loader } from '@/components/ui/loader'
-import { useAdminFeedback, useAdminStats, useAdminUsers } from '@/lib/queries'
+import {
+  useAdminFeedback,
+  useAdminSignupsBySource,
+  useAdminStats,
+  useAdminUsers,
+} from '@/lib/queries'
 import {
   ChevronLeft,
   ChevronRight,
@@ -30,6 +35,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableHead,
   TableHeader,
   TableRow,
 } from '../ui/table'
@@ -52,6 +58,95 @@ function StatCard({
       </CardHeader>
       <CardContent>
         <div className="text-2xl font-bold">{value.toLocaleString()}</div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function daysAgoIso(days: number) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10)
+}
+
+function SignupsBySourceCard() {
+  const { t } = useLanguage()
+  const [from, setFrom] = useState(() => daysAgoIso(29))
+  const [to, setTo] = useState(() => daysAgoIso(0))
+  const { data, isLoading, isError } = useAdminSignupsBySource(from, to)
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('admin.signupsBySource')}</CardTitle>
+        <CardDescription>{t('admin.signupsBySourceDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-sm">
+            {t('admin.from')}
+            <Input
+              type="date"
+              value={from}
+              max={to}
+              onChange={(e) => e.target.value && setFrom(e.target.value)}
+              className="w-auto"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {t('admin.to')}
+            <Input
+              type="date"
+              value={to}
+              min={from}
+              onChange={(e) => e.target.value && setTo(e.target.value)}
+              className="w-auto"
+            />
+          </label>
+        </div>
+
+        {isError ? (
+          <p className="text-destructive text-sm">{t('admin.invalidRange')}</p>
+        ) : isLoading || !data ? (
+          <Loader className="m-auto" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.source')}</TableHead>
+                <TableHead className="text-right">
+                  {t('admin.signups')}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.rows.map((row) => (
+                <TableRow key={row.source ?? ''}>
+                  <TableCell>{row.source ?? t('admin.refOnly')}</TableCell>
+                  <TableCell className="text-right">
+                    {row.signups.toLocaleString()}
+                  </TableCell>
+                </TableRow>
+              ))}
+              <TableRow>
+                <TableCell className="text-muted-foreground">
+                  {t('admin.unattributed')}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-right">
+                  {data.unattributed.toLocaleString()}
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell className="font-medium">
+                  {t('admin.totalSignups')}
+                </TableCell>
+                <TableCell className="text-right font-medium">
+                  {data.total.toLocaleString()}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
     </Card>
   )
@@ -143,6 +238,8 @@ function MetricsTab() {
           </div>
         </CardContent>
       </Card>
+
+      <SignupsBySourceCard />
     </div>
   )
 }
