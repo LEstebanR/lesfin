@@ -1,5 +1,6 @@
 import { LanguageProvider } from '@/components/language-provider'
 import { LocaleAlternate } from '@/components/locale-alternate'
+import { CtaLink } from '@/components/marketing/cta-link'
 import { Button } from '@/components/ui/button'
 import { Footer } from '@/components/ui/footer'
 import { Header } from '@/components/ui/header'
@@ -10,6 +11,7 @@ import {
   getPostSlugs,
   getTranslationSlug,
 } from '@/lib/blog'
+import { blogCtaFeature, blogPostCtaHref } from '@/lib/blog-cta'
 import { formatPostDate } from '@/lib/blog-date'
 import { blogIndexHref } from '@/lib/locale-routes'
 import { socialImage } from '@/lib/site'
@@ -58,6 +60,10 @@ export async function generateMetadata({
       description: post.description,
       url: `/blog/${locale}/${slug}`,
       type: 'article',
+      locale: locale === 'es' ? 'es_CO' : 'en_US',
+      ...(getTranslationSlug(locale, post.id) && {
+        alternateLocale: [locale === 'es' ? 'en_US' : 'es_CO'],
+      }),
       publishedTime: post.date,
       images: [socialImage],
     },
@@ -88,6 +94,10 @@ export default async function BlogPostPage({
     '{minutes}',
     String(post.readingMinutes)
   )
+  const cta = {
+    ...copy.ctaByFeature[blogCtaFeature(post.id)],
+    href: blogPostCtaHref(post.id, locale),
+  }
   const translationLabel =
     otherLocale === 'es' ? copy.readInSpanish : copy.readInEnglish
   const formattedDate = formatPostDate(post.date, locale)
@@ -109,6 +119,7 @@ export default async function BlogPostPage({
           otherLocale={otherLocale}
           translationLabel={translationLabel}
           copy={copy}
+          cta={cta}
         />
       </LocaleAlternate>
     </LanguageProvider>
@@ -124,6 +135,7 @@ function BlogPost({
   otherLocale,
   translationLabel,
   copy,
+  cta,
 }: {
   locale: BlogLocale
   post: NonNullable<Awaited<ReturnType<typeof getPost>>>
@@ -133,6 +145,7 @@ function BlogPost({
   otherLocale: BlogLocale
   translationLabel: string
   copy: (typeof translations)[BlogLocale]['blog']
+  cta: { title: string; subtitle: string; button: string; href: string }
 }) {
   return (
     <div className="bg-background text-foreground flex flex-col items-center">
@@ -186,13 +199,13 @@ function BlogPost({
           )}
 
           <div className="bg-card shadow-soft mt-16 rounded-3xl p-8 text-center">
-            <h2 className="text-2xl font-black tracking-tight">
-              {copy.ctaTitle}
-            </h2>
-            <p className="text-muted-foreground mt-2">{copy.ctaSubtitle}</p>
-            <Link href="/signup" className="mt-6 inline-block">
-              <Button size="lg">{copy.ctaButton}</Button>
-            </Link>
+            <h2 className="text-2xl font-black tracking-tight">{cta.title}</h2>
+            <p className="text-muted-foreground mt-2">{cta.subtitle}</p>
+            <Button size="lg" className="mt-6" asChild>
+              <CtaLink href={cta.href} cta="blog-post-signup">
+                {cta.button}
+              </CtaLink>
+            </Button>
           </div>
         </div>
       </article>

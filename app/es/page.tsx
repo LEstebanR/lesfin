@@ -1,9 +1,11 @@
 import { LanguageProvider } from '@/components/language-provider'
 import {
+  type FeaturedGuide,
   LandingPage,
   type SeasonalPost,
 } from '@/components/marketing/landing-page'
 import { homeLanguageAlternates } from '@/lib/locale-routes'
+import { PILLAR_PAGE_PATH } from '@/lib/pillar-pages'
 import { siteUrl, socialImage } from '@/lib/site'
 import type { Metadata } from 'next'
 
@@ -57,6 +59,15 @@ const seasonalPost: SeasonalPost = {
   cta: 'seasonal-prima-signup',
 }
 
+const featuredGuide: FeaturedGuide = {
+  eyebrow: 'Guía',
+  title: 'Presupuesto personal en Colombia',
+  description:
+    'Cómo armarlo paso a paso teniendo en cuenta la prima, las cesantías, el 4x1000 y los cobros en dólares.',
+  href: PILLAR_PAGE_PATH,
+  label: 'Leer la guía',
+}
+
 export default function Page() {
   return (
     <LanguageProvider initialLanguage="es">
@@ -80,7 +91,7 @@ export default function Page() {
           }),
         }}
       />
-      <LandingPage seasonalPost={seasonalPost} />
+      <LandingPage seasonalPost={seasonalPost} featuredGuide={featuredGuide} />
     </LanguageProvider>
   )
 }

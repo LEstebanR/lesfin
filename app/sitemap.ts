@@ -4,6 +4,7 @@ import {
   blogIndexLanguageAlternates,
   homeLanguageAlternates,
 } from '@/lib/locale-routes'
+import { PILLAR_PAGE_PATH } from '@/lib/pillar-pages'
 import { siteUrl } from '@/lib/site'
 import type { MetadataRoute } from 'next'
 
@@ -58,6 +59,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     {
       url: `${siteUrl}/pricing`,
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}${PILLAR_PAGE_PATH}`,
       lastModified,
       changeFrequency: 'monthly',
       priority: 0.8,
