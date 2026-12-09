@@ -122,7 +122,7 @@ function SignupsBySourceCard() {
             <TableBody>
               {data.rows.map((row) => (
                 <TableRow key={row.source ?? ''}>
-                  <TableCell>{row.source ?? t('admin.refOnly')}</TableCell>
+                  <TableCell>{row.source ?? t('admin.noUtmSource')}</TableCell>
                   <TableCell className="text-right">
                     {row.signups.toLocaleString()}
                   </TableCell>

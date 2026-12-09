@@ -23,7 +23,8 @@ export function parseSignupDateRange(
 
 export type SignupSourceRow = { source: string | null; signups: number }
 
-// `source: null` groups attributed signups that only carried `ref`;
+// `source: null` groups attributed signups without utm_source (only `ref`,
+// or only other utm_* params);
 // unattributed signups (direct visits, or anyone before tracking started)
 // are returned separately so they're never mixed into a source.
 export function summarizeSignupsBySource(

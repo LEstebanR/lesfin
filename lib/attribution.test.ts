@@ -82,6 +82,18 @@ describe('attribution cookie', () => {
     })
   })
 
+  it('stores a touch that only carries utm_medium, without a source or ref', () => {
+    const touch = parseAttributionCookie(
+      attributionCookieValue('?utm_medium=email', '/', undefined, now) ??
+        undefined
+    )
+    expect(touch).toMatchObject({
+      utmSource: null,
+      utmMedium: 'email',
+      ref: null,
+    })
+  })
+
   it('stores nothing for a visit without attribution', () => {
     expect(attributionCookieValue('?q=1', '/', undefined, now)).toBeNull()
   })

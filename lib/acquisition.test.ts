@@ -42,6 +42,17 @@ describe('summarizeSignupsBySource', () => {
     })
   })
 
+  it('keeps attributed signups without utm_source in their own null row', () => {
+    // e.g. one with only utm_medium=email and one with only ref
+    expect(
+      summarizeSignupsBySource(3, [{ utmSource: null, _count: { _all: 2 } }])
+    ).toEqual({
+      rows: [{ source: null, signups: 2 }],
+      unattributed: 1,
+      total: 3,
+    })
+  })
+
   it('reports every signup as unattributed when none were tracked', () => {
     expect(summarizeSignupsBySource(3, [])).toEqual({
       rows: [],
