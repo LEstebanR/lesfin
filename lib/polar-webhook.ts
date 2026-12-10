@@ -308,11 +308,23 @@ export async function applyBillingEvent(
   const conflictsWithStored =
     !!existing && !sameSubscription && hasProAccess(existing, now)
 
+  // Customer state is a snapshot of now, not an old state of that
+  // subscription: when it lists another paid subscription and the stored one
+  // no longer grants access, that subscription takes over even if it has not
+  // changed since before the stored one ended.
+  const takesOverFromSnapshot =
+    eventType === 'customer.state_changed' &&
+    !!existing &&
+    !sameSubscription &&
+    pro &&
+    !hasProAccess(existing, now)
+
   // A late first event of another paid subscription is still a double
   // purchase: it falls through to the conflict below, which never writes.
   if (
     isStaleEvent(modifiedAt, existing?.providerModifiedAt) &&
-    !(conflictsWithStored && pro)
+    !(conflictsWithStored && pro) &&
+    !takesOverFromSnapshot
   ) {
     return 'ignored_stale'
   }

@@ -789,4 +789,95 @@ describe('two paid subscriptions of the same user', () => {
     expect(subscriptions.size).toBe(1)
     expect(subscriptions.has('sub_2')).toBe(true)
   })
+
+  it('lets an unchanged double purchase take over from customer state once the stored one ends', async () => {
+    const { tx, plans, subscriptions } = createTx(['user_1'])
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await applyBillingEvent(tx, {
+        eventType: 'subscription.active',
+        data: subscription({ id: 'sub_1', modifiedAt: OLDER }),
+        productId: PRODUCT_ID,
+        now: OLDER,
+      })
+      const sub2At = new Date('2026-10-01T00:05:00.000Z')
+      expect(
+        await applyBillingEvent(tx, {
+          eventType: 'subscription.active',
+          data: subscription({ id: 'sub_2', modifiedAt: sub2At }),
+          productId: PRODUCT_ID,
+          now: sub2At,
+        })
+      ).toBe('ignored_other_subscription')
+
+      const endedAt = new Date('2026-11-01T00:00:00.000Z')
+      expect(
+        await applyBillingEvent(tx, {
+          eventType: 'subscription.revoked',
+          data: subscription({
+            id: 'sub_1',
+            status: 'canceled',
+            endedAt,
+            modifiedAt: endedAt,
+          }),
+          productId: PRODUCT_ID,
+          now: endedAt,
+        })
+      ).toBe('applied')
+      expect(plans.get('user_1')).toBe('FREE')
+
+      const { id, productId, status, currentPeriodEnd, metadata } =
+        subscription({ id: 'sub_2' })
+      const result = await applyBillingEvent(tx, {
+        eventType: 'customer.state_changed',
+        data: {
+          id: 'cus_1',
+          externalId: 'user_1',
+          activeSubscriptions: [
+            {
+              id,
+              productId,
+              status,
+              currentPeriodEnd,
+              metadata,
+              modifiedAt: sub2At,
+            },
+          ],
+        },
+        productId: PRODUCT_ID,
+        now: new Date('2026-11-01T01:00:00.000Z'),
+      })
+      expect(result).toBe('applied')
+    } finally {
+      warn.mockRestore()
+    }
+    expect(plans.get('user_1')).toBe('PRO')
+    expect(subscriptions.size).toBe(1)
+    expect(subscriptions.has('sub_2')).toBe(true)
+  })
+
+  it('still ignores an older event of another subscription when it is not customer state', async () => {
+    const { tx, plans, subscriptions } = createTx(['user_1'])
+    const endedAt = new Date('2026-11-01T00:00:00.000Z')
+    await applyBillingEvent(tx, {
+      eventType: 'subscription.revoked',
+      data: subscription({
+        id: 'sub_1',
+        status: 'canceled',
+        endedAt,
+        modifiedAt: endedAt,
+      }),
+      productId: PRODUCT_ID,
+      now: endedAt,
+    })
+    const result = await applyBillingEvent(tx, {
+      eventType: 'subscription.updated',
+      data: subscription({ id: 'sub_2', modifiedAt: OLDER }),
+      productId: PRODUCT_ID,
+      now: new Date('2026-11-01T01:00:00.000Z'),
+    })
+    expect(result).toBe('ignored_stale')
+    expect(plans.get('user_1')).toBe('FREE')
+    expect(subscriptions.has('sub_1')).toBe(true)
+  })
 })
