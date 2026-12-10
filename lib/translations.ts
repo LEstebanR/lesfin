@@ -239,6 +239,8 @@ export const translations = {
       openingCheckout: 'Opening checkout…',
       openingBilling: 'Opening billing…',
       checkoutError: 'Could not open checkout. Please try again.',
+      alreadySubscribed:
+        'You already have an active Pro subscription. Manage it from "Manage billing" on your plan page.',
       billingError: 'Could not open billing. Please try again.',
     },
     blog: {
@@ -1254,6 +1256,8 @@ export const translations = {
       openingCheckout: 'Abriendo checkout…',
       openingBilling: 'Abriendo cobros…',
       checkoutError: 'No se pudo abrir el checkout. Intentá de nuevo.',
+      alreadySubscribed:
+        'Ya tenés una suscripción Pro activa. Administrala desde "Administrar cobros" en tu plan.',
       billingError: 'No se pudo abrir la facturación. Intentá de nuevo.',
     },
     blog: {

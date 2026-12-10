@@ -174,6 +174,7 @@ export async function POST(request: Request) {
             | PolarCustomerStateData
             | PolarOrderData,
           productId: process.env.POLAR_PRO_PRODUCT_ID,
+          logContext: { correlationId, eventId },
         })
       },
     })
