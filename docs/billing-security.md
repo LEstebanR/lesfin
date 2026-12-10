@@ -111,7 +111,7 @@ Hacerla el primer día hábil de cada mes, sobre el mes anterior. Es de solo lec
 5. **Eventos no procesados.** `SELECT * FROM "BillingWebhookEvent" WHERE status <> 'processed'` debe estar vacío. Revisar también entregas fallidas en el panel de webhooks de Polar.
 6. Anotar el resultado (fecha, totales, diferencias y acción tomada).
 
-Un usuario tiene una sola fila en `BillingSubscription`: la suscripción que hoy define su acceso. Si Polar reporta otra suscripción del mismo usuario (por ejemplo, una compra después de un reembolso), esa fila se reemplaza solo si la actual ya no da acceso y el evento no es más viejo que lo guardado (`ignored_stale`). Mientras la fila actual dé acceso, un evento de otra suscripción se ignora: `ignored_superseded` si esa otra no da acceso, `ignored_other_subscription` si también la da (doble compra). Esto vale aunque el evento de la otra suscripción llegue tarde y sea más viejo que lo guardado: si las dos dan acceso, se registra igual como `ignored_other_subscription` (sin tocar la fila) para que la doble compra aparezca en los logs; si la otra no da acceso, queda como `ignored_stale`. El historial de la suscripción anterior queda en Polar y en `BillingWebhookEvent`.
+Un usuario tiene una sola fila en `BillingSubscription`: la suscripción que hoy define su acceso. Si Polar reporta otra suscripción del mismo usuario (por ejemplo, una compra después de un reembolso), esa fila se reemplaza solo si la actual ya no da acceso y el evento no es más viejo que lo guardado (`ignored_stale`). Mientras la fila actual dé acceso, un evento de otra suscripción se ignora: `ignored_superseded` si esa otra no da acceso, `ignored_other_subscription` si también la da (doble compra). Esto vale aunque el evento de la otra suscripción llegue tarde y sea más viejo que lo guardado: si las dos dan acceso, se registra igual como `ignored_other_subscription` (sin tocar la fila) para que la doble compra aparezca en los logs; si la otra no da acceso, queda como `ignored_stale`. La excepción es `customer.state_changed`: es una foto del estado actual, no un estado viejo de esa suscripción, así que si lista otra suscripción con acceso y la fila guardada ya no lo da, la otra la reemplaza aunque su `modifiedAt` sea anterior (por ejemplo, una doble compra cuya suscripción guardada terminó primero). El historial de la suscripción anterior queda en Polar y en `BillingWebhookEvent`.
 
 ### Doble compra
 
@@ -125,9 +125,10 @@ Para detectarla en la conciliación:
 Para resolverla:
 
 1. Confirmar con `storedSubscriptionId` cuál es la suscripción que guarda lesfin (`BillingSubscription.polarSubscriptionId`).
-2. En Polar, revocar la **otra** suscripción y reembolsar sus órdenes. No tocar la guardada.
-3. Confirmar que el `subscription.revoked` de la otra llegó como `ignored_superseded`, que cada `order.refunded` de sus órdenes llegó como `ignored_other_subscription` (no se reintenta: la otra suscripción nunca se guardó) y que `BillingSubscription` y `User.plan` del usuario no cambiaron. Si la orden no trae `metadata.userId` ni `customer.externalId`, el webhook no puede ligarla al usuario y Polar la reintenta: marcar ese evento como revisado en la conciliación.
-4. Anotarlo en el resultado de la conciliación.
+2. Confirmar en Polar que `incomingSubscriptionId` sigue en `active`, `trialing` o `past_due`. Si ya terminó (por ejemplo, revocada y reembolsada antes de una recompra), el aviso vino de un evento tardío de una suscripción anterior y no es una doble compra: no hay nada que revocar ni reembolsar; solo anotarlo en la conciliación.
+3. En Polar, revocar la **otra** suscripción y reembolsar sus órdenes. No tocar la guardada.
+4. Confirmar que el `subscription.revoked` de la otra llegó como `ignored_superseded`, que cada `order.refunded` de sus órdenes llegó como `ignored_other_subscription` (no se reintenta: la otra suscripción nunca se guardó) y que `BillingSubscription` y `User.plan` del usuario no cambiaron. Si la orden no trae `metadata.userId` ni `customer.externalId`, el webhook no puede ligarla al usuario y Polar la reintenta: marcar ese evento como revisado en la conciliación.
+5. Anotarlo en el resultado de la conciliación.
 
 ## Go/no-go
 
