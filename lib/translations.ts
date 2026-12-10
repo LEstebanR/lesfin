@@ -251,9 +251,44 @@ export const translations = {
       minRead: '{minutes} min read',
       readInSpanish: 'Leer en español',
       readInEnglish: 'Read in English',
-      ctaTitle: 'Ready to put this into practice?',
-      ctaSubtitle: 'Start tracking for free — no credit card, no setup.',
-      ctaButton: 'Start for free',
+      ctaByFeature: {
+        budgets: {
+          title: 'Put this budget into practice',
+          subtitle:
+            'Set a monthly budget per category in LESFin and see what’s left as you log each expense. Free, no credit card.',
+          button: 'Create my budget',
+        },
+        transactions: {
+          title: 'Log your next expense in seconds',
+          subtitle:
+            'LESFin keeps your expenses, income, and transfers in one place, by account and category. Free, no credit card.',
+          button: 'Start tracking for free',
+        },
+        subscriptions: {
+          title: 'See every subscription in one list',
+          subtitle:
+            'Track what you pay each month or year, and when each one renews, in LESFin. Free, no credit card.',
+          button: 'Track my subscriptions',
+        },
+        debts: {
+          title: 'Plan your debt payoff',
+          subtitle:
+            'Add your debts to LESFin and log each payment to see the balance go down. Free, no credit card.',
+          button: 'Track my debts',
+        },
+        savings: {
+          title: 'Give your emergency fund its own account',
+          subtitle:
+            'Keep your savings in a separate account in LESFin and watch the balance grow with each transfer. Free, no credit card.',
+          button: 'Start saving for free',
+        },
+        privacy: {
+          title: 'Track your money without linking your bank',
+          subtitle:
+            'In LESFin you enter what matters by hand: no bank credentials, no account linking. Free, no credit card.',
+          button: 'Start for free',
+        },
+      },
       noPosts: 'No posts yet — check back soon.',
     },
     feedback: {
@@ -1219,10 +1254,44 @@ export const translations = {
       minRead: '{minutes} min de lectura',
       readInSpanish: 'Leer en español',
       readInEnglish: 'Read in English',
-      ctaTitle: '¿Listo para ponerlo en práctica?',
-      ctaSubtitle:
-        'Empieza a registrar gratis, sin tarjeta y sin configuración.',
-      ctaButton: 'Empezar gratis',
+      ctaByFeature: {
+        budgets: {
+          title: 'Pon en práctica este presupuesto',
+          subtitle:
+            'Define un presupuesto mensual por categoría en LESFin y mira cuánto te queda a medida que registras cada gasto. Gratis y sin tarjeta.',
+          button: 'Armar mi presupuesto',
+        },
+        transactions: {
+          title: 'Registra tu próximo gasto en segundos',
+          subtitle:
+            'LESFin reúne tus gastos, ingresos y transferencias en un solo lugar, por cuenta y categoría. Gratis y sin tarjeta.',
+          button: 'Empezar a registrar gratis',
+        },
+        subscriptions: {
+          title: 'Ve todas tus suscripciones en una sola lista',
+          subtitle:
+            'Lleva en LESFin lo que pagas cada mes o cada año, y cuándo se renueva cada una. Gratis y sin tarjeta.',
+          button: 'Controlar mis suscripciones',
+        },
+        debts: {
+          title: 'Planea cómo pagar tus deudas',
+          subtitle:
+            'Agrega tus deudas en LESFin y registra cada pago para ver cómo baja el saldo. Gratis y sin tarjeta.',
+          button: 'Registrar mis deudas',
+        },
+        savings: {
+          title: 'Dale a tu fondo de emergencia su propia cuenta',
+          subtitle:
+            'Separa tu ahorro en una cuenta aparte en LESFin y mira cómo crece con cada transferencia. Gratis y sin tarjeta.',
+          button: 'Empezar a ahorrar gratis',
+        },
+        privacy: {
+          title: 'Controla tu plata sin conectar el banco',
+          subtitle:
+            'En LESFin registras a mano lo que importa: sin claves del banco y sin vincular cuentas. Gratis y sin tarjeta.',
+          button: 'Empezar gratis',
+        },
+      },
       noPosts: 'Todavía no hay artículos. Vuelve pronto.',
     },
     feedback: {

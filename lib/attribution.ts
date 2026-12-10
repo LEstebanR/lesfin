@@ -23,8 +23,10 @@ export function pickAttributionParams(search: string): URLSearchParams {
   return picked
 }
 
-// Appends the attribution params from `search` to an internal `href`, keeping
-// any params the href already has (those win over incoming ones).
+// Appends the attribution params from `search` to an internal `href`. An href
+// that already carries attribution keeps it as a whole: mixing its UTMs with
+// a visitor's (e.g. a blog CTA plus an incoming `utm_term`) would describe a
+// source that never existed.
 export function withAttribution(href: string, search: string): string {
   const attribution = pickAttributionParams(search)
   if (attribution.size === 0) return href
@@ -39,9 +41,9 @@ export function withAttribution(href: string, search: string): string {
     queryIndex === -1 ? '' : withoutHash.slice(queryIndex + 1)
   )
 
-  for (const [key, value] of attribution) {
-    if (!params.has(key)) params.set(key, value)
-  }
+  if (ATTRIBUTION_PARAMS.some((key) => params.has(key))) return href
+
+  for (const [key, value] of attribution) params.set(key, value)
 
   return `${path}?${params.toString()}${hash}`
 }

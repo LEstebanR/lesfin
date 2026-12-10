@@ -41,10 +41,20 @@ export interface SeasonalPost {
   cta: string
 }
 
+export interface FeaturedGuide {
+  eyebrow: string
+  title: string
+  description: string
+  href: string
+  label: string
+}
+
 export function LandingPage({
   seasonalPost,
+  featuredGuide,
 }: {
   seasonalPost?: SeasonalPost
+  featuredGuide?: FeaturedGuide
 } = {}) {
   const pathname = usePathname()
   const { t } = useLanguage()
@@ -601,6 +611,31 @@ export function LandingPage({
           </Link>
         </div>
       </section>
+
+      {featuredGuide && (
+        <section className="w-full px-4 pt-24">
+          <div className="bg-card shadow-soft mx-auto flex max-w-4xl flex-col gap-6 rounded-3xl p-8 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-xl">
+              <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.2em] uppercase">
+                {featuredGuide.eyebrow}
+              </p>
+              <h2 className="text-2xl leading-tight font-black tracking-tight">
+                <Link href={featuredGuide.href} className="hover:underline">
+                  {featuredGuide.title}
+                </Link>
+              </h2>
+              <p className="text-muted-foreground mt-2 leading-relaxed">
+                {featuredGuide.description}
+              </p>
+            </div>
+            <Button asChild className="shrink-0">
+              <Link href={featuredGuide.href}>
+                {featuredGuide.label} <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      )}
 
       {/* FAQ */}
       <section id="faq" className="w-full px-4 py-24">

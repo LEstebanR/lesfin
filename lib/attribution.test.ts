@@ -33,13 +33,17 @@ describe('attribution params', () => {
     ).toBe('/signup?utm_source=google&utm_campaign=launch')
   })
 
-  it('keeps existing params and hash, without overriding them', () => {
+  it('keeps existing params and hash', () => {
     expect(
-      withAttribution(
-        '/pricing?plan=pro&utm_source=site#faq',
-        '?utm_source=twitter&utm_medium=social'
-      )
-    ).toBe('/pricing?plan=pro&utm_source=site&utm_medium=social#faq')
+      withAttribution('/pricing?plan=pro#faq', '?utm_source=twitter')
+    ).toBe('/pricing?plan=pro&utm_source=twitter#faq')
+  })
+
+  it('does not mix incoming params into an href with its own attribution', () => {
+    const href = '/signup?utm_source=blog&utm_medium=post_cta'
+    expect(
+      withAttribution(href, '?utm_source=newsletter&utm_term=x&ref=luis')
+    ).toBe(href)
   })
 
   it('encodes values safely', () => {
