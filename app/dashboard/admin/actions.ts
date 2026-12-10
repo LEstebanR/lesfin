@@ -1,5 +1,9 @@
 'use server'
 
+import {
+  parseSignupDateRange,
+  summarizeSignupsBySource,
+} from '@/lib/acquisition'
 import { requireAdmin } from '@/lib/admin'
 import { resolveEntitlementPlan } from '@/lib/billing-entitlements'
 import { prisma } from '@/lib/prisma'
@@ -100,4 +104,20 @@ export async function getAdminFeedback() {
   })
 
   return feedback
+}
+
+export async function getAdminSignupsBySource(from: string, to: string) {
+  await requireAdmin()
+
+  const createdAt = parseSignupDateRange(from, to)
+  const [totalSignups, groups] = await Promise.all([
+    prisma.user.count({ where: { createdAt } }),
+    prisma.acquisitionAttribution.groupBy({
+      by: ['utmSource'],
+      where: { user: { createdAt } },
+      _count: { _all: true },
+    }),
+  ])
+
+  return summarizeSignupsBySource(totalSignups, groups)
 }

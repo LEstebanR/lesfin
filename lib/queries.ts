@@ -1,6 +1,7 @@
 import { getAccounts } from '@/app/dashboard/accounts/actions'
 import {
   getAdminFeedback,
+  getAdminSignupsBySource,
   getAdminStats,
   getAdminUsers,
 } from '@/app/dashboard/admin/actions'
@@ -60,6 +61,8 @@ export const queryKeys = {
   adminUsers: (page: number, search: string) =>
     ['admin-users', page, search] as const,
   adminFeedback: ['admin-feedback'] as const,
+  adminSignupsBySource: (from: string, to: string) =>
+    ['admin-signups-by-source', from, to] as const,
 }
 
 export function useAccounts() {
@@ -186,6 +189,20 @@ export function useAdminUsers(page: number, search: string) {
     queryKey: queryKeys.adminUsers(page, search),
     queryFn: () => getAdminUsers(page, search),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminSignupsBySource(
+  from: string,
+  to: string,
+  enabled: boolean
+) {
+  return useQuery({
+    queryKey: queryKeys.adminSignupsBySource(from, to),
+    queryFn: () => getAdminSignupsBySource(from, to),
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: false,
   })
 }
 

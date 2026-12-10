@@ -330,6 +330,18 @@ export const translations = {
       planUpdateFailed: 'Failed to update plan. Please try again.',
       pageOf: 'Page {page} of {totalPages}',
       noFeedback: 'No feedback yet.',
+      signupsBySource: 'Signups by source',
+      signupsBySourceDesc:
+        'First-touch utm_source of users who signed up in the range. Tracked since December 2026.',
+      from: 'From',
+      to: 'To',
+      source: 'Source',
+      signups: 'Signups',
+      noUtmSource: 'Attributed, no utm_source',
+      unattributed: 'Unattributed (direct, mobile or before tracking)',
+      totalSignups: 'Total signups',
+      invalidRange: 'Pick a valid range of up to one year.',
+      signupsBySourceFailed: 'Failed to load signups. Please try again.',
     },
     auth: {
       loginTitle: 'Welcome back!',
@@ -1333,6 +1345,19 @@ export const translations = {
       planUpdateFailed: 'No se pudo actualizar el plan. Intentar de nuevo.',
       pageOf: 'Página {page} de {totalPages}',
       noFeedback: 'Todavía no hay feedback.',
+      signupsBySource: 'Registros por fuente',
+      signupsBySourceDesc:
+        'utm_source de primer contacto de los usuarios que se registraron en el rango. Se registra desde diciembre de 2026.',
+      from: 'Desde',
+      to: 'Hasta',
+      source: 'Fuente',
+      signups: 'Registros',
+      noUtmSource: 'Con atribución, sin utm_source',
+      unattributed: 'Sin atribución (directo, móvil o antes del seguimiento)',
+      totalSignups: 'Total de registros',
+      invalidRange: 'Elige un rango válido de hasta un año.',
+      signupsBySourceFailed:
+        'No se pudieron cargar los registros. Inténtalo de nuevo.',
     },
     auth: {
       loginTitle: '¡Bienvenido de nuevo!',
