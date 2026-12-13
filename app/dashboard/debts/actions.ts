@@ -1,6 +1,7 @@
 'use server'
 
 import {
+  assertCanCreateDebtForUser,
   createDebtInterestChargeForUser,
   createDebtPaymentForUser,
   debtPaymentSchema,
@@ -21,11 +22,7 @@ import {
   MAX_INTEREST_RATE,
   parsePercentInput,
 } from '@/lib/debt-interest'
-import { FREE_LIMITS, getUserPlan } from '@/lib/plan-limits'
-import {
-  PLAN_LIMIT_REACHED,
-  type PlanLimitRefusal,
-} from '@/lib/plan-limits-shared'
+import { refusingPlanLimits } from '@/lib/plan-limits-shared'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from '@/lib/session'
 import { positiveAmount, requiredString } from '@/lib/validation'
@@ -118,19 +115,10 @@ export async function createDebt(formData: FormData) {
   const session = await getServerSession()
   if (!session) throw new Error('Not authenticated')
 
-  const plan = await getUserPlan(session.user.id)
-  if (plan !== 'PRO') {
-    const debtCount = await prisma.debt.count({
-      where: { userId: session.user.id },
-    })
-    if (debtCount >= FREE_LIMITS.debts) {
-      return {
-        ok: false,
-        code: PLAN_LIMIT_REACHED,
-        resource: 'debts',
-      } satisfies PlanLimitRefusal
-    }
-  }
+  const userId = session.user.id
+
+  return refusingPlanLimits(async () => {
+    await assertCanCreateDebtForUser(userId)
 
   const rawType = (formData.get('type') as string) || 'loan'
   const {
@@ -155,7 +143,7 @@ export async function createDebt(formData: FormData) {
 
   const debt = await prisma.debt.create({
     data: {
-      userId: session.user.id,
+      userId,
       name,
       type,
       originalAmount,
@@ -167,7 +155,8 @@ export async function createDebt(formData: FormData) {
     },
   })
 
-  return { ok: true, data: serializeDebt(debt) } as const
+    return serializeDebt(debt)
+  })
 }
 
 export async function updateDebt(id: string, formData: FormData) {

@@ -4,10 +4,10 @@ import { paySubscription } from '@/app/dashboard/subscriptions/actions'
 import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
 import { formatMoney, parseCurrencyInput } from '@/lib/currency'
-import { planLimitNotice } from '@/lib/plan-limit-notice'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -28,6 +28,7 @@ import { Form } from '../ui/form'
 import { Label } from '../ui/label'
 import { SelectGroup, SelectItem, SelectLabel } from '../ui/select'
 import { SelectField } from '../ui/select-field'
+import { PlanLimitAlert, usePlanLimitAlert } from './plan-limit-alert'
 import { useDashboardRefresh } from './refresh-provider'
 
 interface Subscription {
@@ -48,7 +49,9 @@ export function PaySubscriptionDialog({
   const currency = useCurrency()
   const { t } = useLanguage()
   const { triggerRefresh } = useDashboardRefresh()
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
+  const planLimit = usePlanLimitAlert(isOpen)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { data: rawAccounts = [], isLoading: loadingAccounts } = useAccounts()
   const { data: rawDebts = [] } = useDebts()
@@ -86,13 +89,14 @@ export function PaySubscriptionDialog({
       return
     }
 
+    planLimit.clear()
     setIsSubmitting(true)
     const amount = parseCurrencyInput(formData.get('amount'))
 
     try {
       const result = await paySubscription(subscription.id, formData)
       if (!result.ok) {
-        toast.error(planLimitNotice(result.resource, t).message)
+        planLimit.report(result.resource)
       } else {
         toast.success(t('subscriptions.paymentRecorded'), {
           description: `-$${formatMoney(amount, currency)} • ${subscription.name}`,
@@ -192,6 +196,15 @@ export function PaySubscriptionDialog({
                 t('subscriptions.payDialogTitle')
               )}
             </Button>
+            {planLimit.resource && (
+              <PlanLimitAlert
+                resource={planLimit.resource}
+                onSeePro={(href) => {
+                  setIsOpen(false)
+                  router.push(href)
+                }}
+              />
+            )}
           </form>
         </Form>
       </DialogContent>
