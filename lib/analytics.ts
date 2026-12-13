@@ -1,6 +1,6 @@
 import type { PostHog } from 'posthog-js'
 
-import type { PlanLimitResource } from './plan-limit-notice'
+import type { PlanLimitResource } from './errors'
 import { dropBrowserExtensionErrors, posthogConfig } from './posthog'
 
 // Never add amounts, balances, descriptions or account/debt names here: only

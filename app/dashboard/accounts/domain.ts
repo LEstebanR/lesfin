@@ -10,7 +10,7 @@ import {
   getDeleteError,
   getRestoreError,
 } from '@/lib/account-lifecycle'
-import { BusinessRuleError } from '@/lib/errors'
+import { BusinessRuleError, PlanLimitError } from '@/lib/errors'
 import {
   FREE_LIMITS,
   getUserPlan,
@@ -70,7 +70,8 @@ export async function createAccountForUser(
       where: { userId, isArchived: false },
     })
     if (activeCount >= FREE_LIMITS.accounts) {
-      throw new BusinessRuleError(
+      throw new PlanLimitError(
+        'accounts',
         `Free plan is limited to ${FREE_LIMITS.accounts} accounts. Upgrade to Pro for unlimited accounts.`
       )
     }

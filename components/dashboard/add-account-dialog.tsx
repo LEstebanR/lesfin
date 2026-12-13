@@ -5,7 +5,6 @@ import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
 import { track } from '@/lib/analytics'
 import { formatMoney } from '@/lib/currency'
-import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -31,7 +30,7 @@ import { SelectField } from '../ui/select-field'
 import { TextField } from '../ui/text-field'
 import { Textarea } from '../ui/textarea'
 import { AccountAppearancePicker } from './account-appearance-picker'
-import { showPlanLimitToast } from './plan-limit-toast'
+import { PlanLimitAlert, usePlanLimitAlert } from './plan-limit-alert'
 import { useDashboardRefresh } from './refresh-provider'
 
 export function AddAccountDialog({
@@ -52,6 +51,7 @@ export function AddAccountDialog({
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
   const setIsOpen = setControlledOpen ?? setInternalOpen
+  const planLimit = usePlanLimitAlert(isOpen)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [color, setColor] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
@@ -86,29 +86,29 @@ export function AddAccountDialog({
     setIsSubmitting(true)
     const formData = new FormData(formRef.current!)
 
+    planLimit.clear()
+
     try {
-      const account = await createAccount(formData)
-      track('account_created', {
-        account_type: form.getValues('accountType'),
-      })
-      toast.success(t('accounts.accountCreated', { name: account.name }), {
-        description: t('accounts.accountCreatedDesc', {
-          amount: formatMoney(account.currentBalance, currency),
-        }),
-      })
-      triggerRefresh()
-      resetAppearance()
-      setIsOpen(false)
+      const result = await createAccount(formData)
+      if (!result.ok) {
+        planLimit.report(result.resource)
+      } else {
+        const account = result.data
+        track('account_created', {
+          account_type: form.getValues('accountType'),
+        })
+        toast.success(t('accounts.accountCreated', { name: account.name }), {
+          description: t('accounts.accountCreatedDesc', {
+            amount: formatMoney(account.currentBalance, currency),
+          }),
+        })
+        triggerRefresh()
+        resetAppearance()
+        setIsOpen(false)
+      }
     } catch (error) {
       console.error('Insert error:', error)
-      if (isPlanLimitError(error)) {
-        showPlanLimitToast('accounts', t, (href) => {
-          setIsOpen(false)
-          router.push(href)
-        })
-      } else {
-        toast.error(t('accounts.accountCreateFailed'))
-      }
+      toast.error(t('accounts.accountCreateFailed'))
     }
 
     setIsSubmitting(false)
@@ -173,6 +173,15 @@ export function AddAccountDialog({
                 t('accounts.addAccount')
               )}
             </Button>
+            {planLimit.resource && (
+              <PlanLimitAlert
+                resource={planLimit.resource}
+                onSeePro={(href) => {
+                  setIsOpen(false)
+                  router.push(href)
+                }}
+              />
+            )}
           </form>
         </Form>
       </DialogContent>

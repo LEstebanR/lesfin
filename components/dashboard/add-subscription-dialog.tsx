@@ -6,7 +6,6 @@ import {
 } from '@/app/dashboard/subscriptions/actions'
 import { useLanguage } from '@/components/language-provider'
 import { track } from '@/lib/analytics'
-import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader, PlusIcon } from 'lucide-react'
@@ -34,7 +33,7 @@ import { SelectGroup, SelectItem, SelectLabel } from '../ui/select'
 import { SelectField } from '../ui/select-field'
 import { SubcategoryCombobox } from '../ui/subcategory-combobox'
 import { TextField } from '../ui/text-field'
-import { showPlanLimitToast } from './plan-limit-toast'
+import { PlanLimitAlert, usePlanLimitAlert } from './plan-limit-alert'
 import { useDashboardRefresh } from './refresh-provider'
 
 const MONTH_KEYS = [
@@ -83,6 +82,7 @@ export function AddSubscriptionDialog({
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
   const setIsOpen = setControlledOpen ?? setInternalOpen
+  const planLimit = usePlanLimitAlert(isOpen)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [categoryId, setCategoryId] = useState(subscription?.categoryId ?? '')
   const { data: rawAccounts = [], isLoading: loadingAccounts } = useAccounts()
@@ -153,28 +153,28 @@ export function AddSubscriptionDialog({
     }
 
     setIsSubmitting(true)
+    planLimit.clear()
 
     try {
       if (subscription) {
         await updateSubscription(subscription.id, formData)
         toast.success(t('subscriptions.updateSuccess'))
+        triggerRefresh()
+        setIsOpen(false)
       } else {
-        await createSubscription(formData)
-        track('user_subscription_created')
-        toast.success(t('subscriptions.subscriptionCreated'))
+        const result = await createSubscription(formData)
+        if (!result.ok) {
+          planLimit.report(result.resource)
+        } else {
+          track('user_subscription_created')
+          toast.success(t('subscriptions.subscriptionCreated'))
+          triggerRefresh()
+          setIsOpen(false)
+        }
       }
-      triggerRefresh()
-      setIsOpen(false)
     } catch (error) {
       console.error('Error saving subscription:', error)
-      if (isPlanLimitError(error)) {
-        showPlanLimitToast('subscriptions', t, (href) => {
-          setIsOpen(false)
-          router.push(href)
-        })
-      } else {
-        toast.error(t('debts.saveFailed'))
-      }
+      toast.error(t('debts.saveFailed'))
     }
 
     setIsSubmitting(false)
@@ -338,6 +338,15 @@ export function AddSubscriptionDialog({
                 </>
               )}
             </Button>
+            {planLimit.resource && (
+              <PlanLimitAlert
+                resource={planLimit.resource}
+                onSeePro={(href) => {
+                  setIsOpen(false)
+                  router.push(href)
+                }}
+              />
+            )}
           </form>
         </Form>
       </DialogContent>

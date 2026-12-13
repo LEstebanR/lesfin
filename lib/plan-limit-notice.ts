@@ -1,10 +1,7 @@
+import type { PlanLimitResource } from './errors'
 import { FREE_LIMITS } from './plan-limits-shared'
 
-export type PlanLimitResource =
-  | 'accounts'
-  | 'debts'
-  | 'subscriptions'
-  | 'transactions'
+export type { PlanLimitResource }
 
 export const PLAN_VIEW_HREF = '/dashboard?plan'
 
@@ -26,7 +23,7 @@ const NOTICES: Record<PlanLimitResource, { key: string; limit: number }> = {
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
-// Everything the limit toast shows and reports, kept free of sonner/PostHog so
+// Everything the limit notice shows and reports, kept free of sonner/PostHog so
 // it can be unit-tested. The event carries only the resource kind.
 export function planLimitNotice(resource: PlanLimitResource, t: Translate) {
   const { key, limit } = NOTICES[resource]

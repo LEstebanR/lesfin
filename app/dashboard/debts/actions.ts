@@ -22,6 +22,10 @@ import {
   parsePercentInput,
 } from '@/lib/debt-interest'
 import { FREE_LIMITS, getUserPlan } from '@/lib/plan-limits'
+import {
+  PLAN_LIMIT_REACHED,
+  type PlanLimitRefusal,
+} from '@/lib/plan-limits-shared'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from '@/lib/session'
 import { positiveAmount, requiredString } from '@/lib/validation'
@@ -120,9 +124,11 @@ export async function createDebt(formData: FormData) {
       where: { userId: session.user.id },
     })
     if (debtCount >= FREE_LIMITS.debts) {
-      throw new Error(
-        `Free plan is limited to ${FREE_LIMITS.debts} debts. Upgrade to Pro for unlimited debts.`
-      )
+      return {
+        ok: false,
+        code: PLAN_LIMIT_REACHED,
+        resource: 'debts',
+      } satisfies PlanLimitRefusal
     }
   }
 
@@ -161,7 +167,7 @@ export async function createDebt(formData: FormData) {
     },
   })
 
-  return serializeDebt(debt)
+  return { ok: true, data: serializeDebt(debt) } as const
 }
 
 export async function updateDebt(id: string, formData: FormData) {

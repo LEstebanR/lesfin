@@ -4,6 +4,7 @@ import { paySubscription } from '@/app/dashboard/subscriptions/actions'
 import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
 import { formatMoney, parseCurrencyInput } from '@/lib/currency'
+import { planLimitNotice } from '@/lib/plan-limit-notice'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader } from 'lucide-react'
@@ -89,12 +90,16 @@ export function PaySubscriptionDialog({
     const amount = parseCurrencyInput(formData.get('amount'))
 
     try {
-      await paySubscription(subscription.id, formData)
-      toast.success(t('subscriptions.paymentRecorded'), {
-        description: `-$${formatMoney(amount, currency)} • ${subscription.name}`,
-      })
-      triggerRefresh()
-      setIsOpen(false)
+      const result = await paySubscription(subscription.id, formData)
+      if (!result.ok) {
+        toast.error(planLimitNotice(result.resource, t).message)
+      } else {
+        toast.success(t('subscriptions.paymentRecorded'), {
+          description: `-$${formatMoney(amount, currency)} • ${subscription.name}`,
+        })
+        triggerRefresh()
+        setIsOpen(false)
+      }
     } catch (error) {
       console.error('Error paying subscription:', error)
       toast.error(t('subscriptions.paymentFailed'))
