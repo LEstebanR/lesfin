@@ -12,6 +12,7 @@ import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -39,6 +40,7 @@ import {
   DebtCategoryNotice,
   useDebtCategoryBlocked,
 } from './debt-category-notice'
+import { showPlanLimitToast } from './plan-limit-toast'
 import { useDashboardRefresh } from './refresh-provider'
 
 export function AddTransactionDialog({
@@ -52,6 +54,7 @@ export function AddTransactionDialog({
 }) {
   const currency = useCurrency()
   const { t } = useLanguage()
+  const router = useRouter()
   const { triggerRefresh } = useDashboardRefresh()
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
@@ -187,11 +190,14 @@ export function AddTransactionDialog({
       setIsOpen(false)
     } catch (error) {
       console.error('Error creating transaction/transfer:', error)
-      toast.error(
-        isPlanLimitError(error)
-          ? t('transactions.transactionLimitReached')
-          : t('transactions.saveFailed')
-      )
+      if (isPlanLimitError(error)) {
+        showPlanLimitToast('transactions', t, (href) => {
+          setIsOpen(false)
+          router.push(href)
+        })
+      } else {
+        toast.error(t('transactions.saveFailed'))
+      }
     }
 
     setIsSubmitting(false)

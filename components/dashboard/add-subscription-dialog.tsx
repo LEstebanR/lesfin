@@ -10,6 +10,7 @@ import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader, PlusIcon } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -33,6 +34,7 @@ import { SelectGroup, SelectItem, SelectLabel } from '../ui/select'
 import { SelectField } from '../ui/select-field'
 import { SubcategoryCombobox } from '../ui/subcategory-combobox'
 import { TextField } from '../ui/text-field'
+import { showPlanLimitToast } from './plan-limit-toast'
 import { useDashboardRefresh } from './refresh-provider'
 
 const MONTH_KEYS = [
@@ -76,6 +78,7 @@ export function AddSubscriptionDialog({
   onOpenChange?: (open: boolean) => void
 }) {
   const { t } = useLanguage()
+  const router = useRouter()
   const { triggerRefresh } = useDashboardRefresh()
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
@@ -164,11 +167,14 @@ export function AddSubscriptionDialog({
       setIsOpen(false)
     } catch (error) {
       console.error('Error saving subscription:', error)
-      toast.error(
-        isPlanLimitError(error)
-          ? t('subscriptions.subscriptionLimitReached')
-          : t('debts.saveFailed')
-      )
+      if (isPlanLimitError(error)) {
+        showPlanLimitToast('subscriptions', t, (href) => {
+          setIsOpen(false)
+          router.push(href)
+        })
+      } else {
+        toast.error(t('debts.saveFailed'))
+      }
     }
 
     setIsSubmitting(false)

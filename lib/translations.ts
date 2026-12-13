@@ -211,6 +211,7 @@ export const translations = {
         "You can upgrade to Pro when you reach a Free limit. Nothing you've already logged is ever deleted or hidden.",
     },
     plan: {
+      seePro: 'See Pro',
       currentTitle: 'Current plan',
       freeDesc: 'You are on the Free plan.',
       proDesc: 'You are on the Pro plan — every limit removed.',
@@ -451,7 +452,7 @@ export const translations = {
       accountCreatedDesc: 'Balance: ${amount}',
       accountCreateFailed: 'Failed to create account. Please try again.',
       accountLimitReached:
-        'Free plan is limited to 2 accounts. Upgrade to Pro for unlimited accounts.',
+        'Free plan is limited to {limit} accounts. Upgrade to Pro for unlimited accounts.',
       dialogDescription: 'Create a new financial account to track your money.',
       changeType: 'Change type of "{name}"',
       saveChanges: 'Save Changes',
@@ -578,7 +579,7 @@ export const translations = {
       transactionCreated: '{type} transaction created!',
       saveFailed: 'Failed to save. Please try again.',
       transactionLimitReached:
-        'Free plan is limited to 100 transactions per month. Upgrade to Pro for unlimited transactions.',
+        'Free plan is limited to {limit} transactions per month. Upgrade to Pro for unlimited transactions.',
       edit: 'Edit',
       delete: 'Delete',
       editTransaction: 'Edit Transaction',
@@ -758,7 +759,7 @@ export const translations = {
       debtCreated: 'Debt created successfully!',
       saveFailed: 'Failed to save. Please try again.',
       debtLimitReached:
-        'Free plan is limited to 2 debts. Upgrade to Pro for unlimited debts.',
+        'Free plan is limited to {limit} debts. Upgrade to Pro for unlimited debts.',
       saveChanges: 'Save Changes',
       updateSuccess: 'Debt updated successfully!',
       updateFailed: 'Failed to update. Please try again.',
@@ -868,7 +869,7 @@ export const translations = {
       nameRequired: 'Name is required',
       amountRequired: 'Amount is required',
       subscriptionLimitReached:
-        'Free plan is limited to 2 subscriptions. Upgrade to Pro for unlimited subscriptions.',
+        'Free plan is limited to {limit} subscriptions. Upgrade to Pro for unlimited subscriptions.',
       startDate: 'Start Date',
       startedOn: 'Started on {date}',
       dueDay: 'Renewal Day',
@@ -1228,6 +1229,7 @@ export const translations = {
         'Puedes actualizar a Pro cuando llegues a un límite del plan Free. Nada de lo que ya registraste se borra ni se oculta.',
     },
     plan: {
+      seePro: 'Ver Pro',
       currentTitle: 'Plan actual',
       freeDesc: 'Estás usando el plan Free.',
       proDesc: 'Estás usando el plan Pro — sin ningún límite.',
@@ -1471,7 +1473,7 @@ export const translations = {
       accountCreatedDesc: 'Balance: ${amount}',
       accountCreateFailed: 'No se pudo crear la cuenta. Intentar de nuevo.',
       accountLimitReached:
-        'El plan Free está limitado a 2 cuentas. Actualizá a Pro para cuentas ilimitadas.',
+        'El plan Free está limitado a {limit} cuentas. Actualizá a Pro para cuentas ilimitadas.',
       dialogDescription:
         'Crear una nueva cuenta financiera para llevar tu dinero.',
       changeType: 'Cambiar tipo de "{name}"',
@@ -1602,7 +1604,7 @@ export const translations = {
       transactionCreated: '¡{type} creado!',
       saveFailed: 'No se pudo guardar. Intentar de nuevo.',
       transactionLimitReached:
-        'El plan Free está limitado a 100 transacciones por mes. Actualizá a Pro para transacciones ilimitadas.',
+        'El plan Free está limitado a {limit} transacciones por mes. Actualizá a Pro para transacciones ilimitadas.',
       edit: 'Editar',
       delete: 'Eliminar',
       editTransaction: 'Editar Transacción',
@@ -1653,7 +1655,7 @@ export const translations = {
       debtCreated: '¡Deuda creada exitosamente!',
       saveFailed: 'No se pudo guardar. Intentar de nuevo.',
       debtLimitReached:
-        'El plan Free está limitado a 2 deudas. Actualizá a Pro para deudas ilimitadas.',
+        'El plan Free está limitado a {limit} deudas. Actualizá a Pro para deudas ilimitadas.',
       saveChanges: 'Guardar Cambios',
       updateSuccess: '¡Deuda actualizada exitosamente!',
       updateFailed: 'No se pudo actualizar. Intentar de nuevo.',
@@ -1762,7 +1764,7 @@ export const translations = {
       nameRequired: 'El nombre es obligatorio',
       amountRequired: 'El monto es obligatorio',
       subscriptionLimitReached:
-        'El plan Free está limitado a 2 suscripciones. Actualizá a Pro para suscripciones ilimitadas.',
+        'El plan Free está limitado a {limit} suscripciones. Actualizá a Pro para suscripciones ilimitadas.',
       startDate: 'Fecha de Inicio',
       startedOn: 'Empezó el {date}',
       dueDay: 'Día de Renovación',

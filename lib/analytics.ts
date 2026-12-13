@@ -1,5 +1,6 @@
 import type { PostHog } from 'posthog-js'
 
+import type { PlanLimitResource } from './plan-limit-notice'
 import { dropBrowserExtensionErrors, posthogConfig } from './posthog'
 
 // Never add amounts, balances, descriptions or account/debt names here: only
@@ -17,6 +18,7 @@ type ProductEvents = {
   checkout_returned: Record<string, never>
   plan_upgraded: Record<string, never>
   feedback_submitted: Record<string, never>
+  plan_limit_reached: { resource: PlanLimitResource }
 }
 
 export type ProductEvent = keyof ProductEvents

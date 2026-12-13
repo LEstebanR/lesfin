@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/currency'
 import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -30,6 +31,7 @@ import { SelectField } from '../ui/select-field'
 import { TextField } from '../ui/text-field'
 import { Textarea } from '../ui/textarea'
 import { AccountAppearancePicker } from './account-appearance-picker'
+import { showPlanLimitToast } from './plan-limit-toast'
 import { useDashboardRefresh } from './refresh-provider'
 
 export function AddAccountDialog({
@@ -45,6 +47,7 @@ export function AddAccountDialog({
 }) {
   const currency = useCurrency()
   const { t } = useLanguage()
+  const router = useRouter()
   const { triggerRefresh } = useDashboardRefresh()
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
@@ -98,11 +101,14 @@ export function AddAccountDialog({
       setIsOpen(false)
     } catch (error) {
       console.error('Insert error:', error)
-      toast.error(
-        isPlanLimitError(error)
-          ? t('accounts.accountLimitReached')
-          : t('accounts.accountCreateFailed')
-      )
+      if (isPlanLimitError(error)) {
+        showPlanLimitToast('accounts', t, (href) => {
+          setIsOpen(false)
+          router.push(href)
+        })
+      } else {
+        toast.error(t('accounts.accountCreateFailed'))
+      }
     }
 
     setIsSubmitting(false)

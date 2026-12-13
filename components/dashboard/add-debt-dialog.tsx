@@ -6,6 +6,7 @@ import { track } from '@/lib/analytics'
 import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader, PlusIcon } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -34,6 +35,7 @@ import {
 } from '../ui/select'
 import { TextField } from '../ui/text-field'
 import { InterestTermsFields } from './interest-terms-fields'
+import { showPlanLimitToast } from './plan-limit-toast'
 import { useDashboardRefresh } from './refresh-provider'
 
 export function AddDebtDialog({
@@ -46,6 +48,7 @@ export function AddDebtDialog({
   onOpenChange?: (open: boolean) => void
 }) {
   const { t } = useLanguage()
+  const router = useRouter()
   const { triggerRefresh } = useDashboardRefresh()
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
@@ -77,11 +80,14 @@ export function AddDebtDialog({
       setIsOpen(false)
     } catch (error) {
       console.error('Error creating debt:', error)
-      toast.error(
-        isPlanLimitError(error)
-          ? t('debts.debtLimitReached')
-          : t('debts.saveFailed')
-      )
+      if (isPlanLimitError(error)) {
+        showPlanLimitToast('debts', t, (href) => {
+          setIsOpen(false)
+          router.push(href)
+        })
+      } else {
+        toast.error(t('debts.saveFailed'))
+      }
     }
 
     setIsSubmitting(false)
