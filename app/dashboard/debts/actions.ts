@@ -120,40 +120,42 @@ export async function createDebt(formData: FormData) {
   return refusingPlanLimits(async () => {
     await assertCanCreateDebtForUser(userId)
 
-  const rawType = (formData.get('type') as string) || 'loan'
-  const {
-    name,
-    type,
-    originalAmount,
-    minimumPayment,
-    paymentDueDay,
-    creditLimit,
-  } = createDebtSchema.parse({
-    name: formData.get('name'),
-    type: rawType,
-    originalAmount: parseCurrencyInput(formData.get('originalAmount')),
-    minimumPayment: parseOptionalCurrencyInput(formData.get('minimumPayment')),
-    paymentDueDay: parsePaymentDueDay(formData.get('paymentDueDay')),
-    creditLimit:
-      rawType === 'credit_card'
-        ? parseOptionalCurrencyInput(formData.get('creditLimit'))
-        : null,
-  })
-  const interestTerms = parseInterestTerms(formData)
-
-  const debt = await prisma.debt.create({
-    data: {
-      userId,
+    const rawType = (formData.get('type') as string) || 'loan'
+    const {
       name,
       type,
       originalAmount,
-      remainingBalance: originalAmount,
       minimumPayment,
       paymentDueDay,
       creditLimit,
-      ...interestTerms,
-    },
-  })
+    } = createDebtSchema.parse({
+      name: formData.get('name'),
+      type: rawType,
+      originalAmount: parseCurrencyInput(formData.get('originalAmount')),
+      minimumPayment: parseOptionalCurrencyInput(
+        formData.get('minimumPayment')
+      ),
+      paymentDueDay: parsePaymentDueDay(formData.get('paymentDueDay')),
+      creditLimit:
+        rawType === 'credit_card'
+          ? parseOptionalCurrencyInput(formData.get('creditLimit'))
+          : null,
+    })
+    const interestTerms = parseInterestTerms(formData)
+
+    const debt = await prisma.debt.create({
+      data: {
+        userId,
+        name,
+        type,
+        originalAmount,
+        remainingBalance: originalAmount,
+        minimumPayment,
+        paymentDueDay,
+        creditLimit,
+        ...interestTerms,
+      },
+    })
 
     return serializeDebt(debt)
   })
