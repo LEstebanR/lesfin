@@ -3,7 +3,9 @@ import { describe, expect, it } from 'bun:test'
 import { COLOMBIA_LABOR_CONSTANTS } from './colombia-labor-constants'
 import {
   calculatePrimaCesantias,
-  receivesTransportAllowance,
+  isEligibleForTransportAllowance,
+  parseDays,
+  parsePesos,
 } from './prima-cesantias'
 
 const c2026 = COLOMBIA_LABOR_CONSTANTS[2026]
@@ -15,7 +17,12 @@ describe('prima y cesantías', () => {
   it('minimum wage, full semester and full year', () => {
     expect(
       calculatePrimaCesantias(
-        { monthlySalary: 1_750_905, semesterDays: 180, yearDays: 360 },
+        {
+          monthlySalary: 1_750_905,
+          semesterDays: 180,
+          yearDays: 360,
+          receivesTransportAllowance: true,
+        },
         c2026
       )
     ).toEqual({
@@ -34,7 +41,12 @@ describe('prima y cesantías', () => {
   it('salary above 2 SMMLV with partial periods', () => {
     expect(
       calculatePrimaCesantias(
-        { monthlySalary: 5_000_000, semesterDays: 90, yearDays: 200 },
+        {
+          monthlySalary: 5_000_000,
+          semesterDays: 90,
+          yearDays: 200,
+          receivesTransportAllowance: true,
+        },
         c2026
       )
     ).toEqual({
@@ -52,7 +64,12 @@ describe('prima y cesantías', () => {
   it('new employee with 45 days', () => {
     expect(
       calculatePrimaCesantias(
-        { monthlySalary: 2_500_000, semesterDays: 45, yearDays: 45 },
+        {
+          monthlySalary: 2_500_000,
+          semesterDays: 45,
+          yearDays: 45,
+          receivesTransportAllowance: true,
+        },
         c2026
       )
     ).toEqual({
@@ -64,15 +81,59 @@ describe('prima y cesantías', () => {
     })
   })
 
-  it('includes the transport allowance up to exactly 2 SMMLV', () => {
-    expect(receivesTransportAllowance(2 * c2026.smmlv, c2026)).toBe(true)
-    expect(receivesTransportAllowance(2 * c2026.smmlv + 1, c2026)).toBe(false)
-    expect(receivesTransportAllowance(0, c2026)).toBe(false)
+  // Hand-calculated without the allowance (e.g. the employer provides
+  // transport): prima = 1.750.905 × 180 / 360 = 875.452,5;
+  // cesantías = 1.750.905; intereses = 1.750.905 × 12 % = 210.108,6.
+  it('minimum wage without the transport allowance', () => {
+    expect(
+      calculatePrimaCesantias(
+        {
+          monthlySalary: 1_750_905,
+          semesterDays: 180,
+          yearDays: 360,
+          receivesTransportAllowance: false,
+        },
+        c2026
+      )
+    ).toEqual({
+      includesTransportAllowance: false,
+      baseSalary: 1_750_905,
+      prima: 875_453,
+      cesantias: 1_750_905,
+      cesantiasInterest: 210_109,
+    })
+  })
+
+  it('ignores the transport allowance above 2 SMMLV even if requested', () => {
+    const result = calculatePrimaCesantias(
+      {
+        monthlySalary: 2 * c2026.smmlv + 1,
+        semesterDays: 180,
+        yearDays: 360,
+        receivesTransportAllowance: true,
+      },
+      c2026
+    )
+    expect(result.includesTransportAllowance).toBe(false)
+    expect(result.baseSalary).toBe(2 * c2026.smmlv + 1)
+  })
+
+  it('is eligible for the transport allowance up to exactly 2 SMMLV', () => {
+    expect(isEligibleForTransportAllowance(2 * c2026.smmlv, c2026)).toBe(true)
+    expect(isEligibleForTransportAllowance(2 * c2026.smmlv + 1, c2026)).toBe(
+      false
+    )
+    expect(isEligibleForTransportAllowance(0, c2026)).toBe(false)
   })
 
   it('caps the days at the semester and the year', () => {
     const result = calculatePrimaCesantias(
-      { monthlySalary: 6_000_000, semesterDays: 400, yearDays: 900 },
+      {
+        monthlySalary: 6_000_000,
+        semesterDays: 400,
+        yearDays: 900,
+        receivesTransportAllowance: false,
+      },
       c2026
     )
     expect(result.prima).toBe(3_000_000)
@@ -82,7 +143,12 @@ describe('prima y cesantías', () => {
   it('returns zeros for empty or invalid input', () => {
     expect(
       calculatePrimaCesantias(
-        { monthlySalary: Number.NaN, semesterDays: -5, yearDays: Number.NaN },
+        {
+          monthlySalary: Number.NaN,
+          semesterDays: -5,
+          yearDays: Number.NaN,
+          receivesTransportAllowance: true,
+        },
         c2026
       )
     ).toEqual({
@@ -92,5 +158,38 @@ describe('prima y cesantías', () => {
       cesantias: 0,
       cesantiasInterest: 0,
     })
+  })
+
+  it('parses whole pesos with or without thousands separators', () => {
+    expect(parsePesos('2500000')).toBe(2_500_000)
+    expect(parsePesos(' 2.500.000 ')).toBe(2_500_000)
+    expect(parsePesos('0')).toBe(0)
+  })
+
+  it('rejects amounts it would otherwise change silently', () => {
+    for (const text of [
+      '',
+      '-2000000',
+      '-2.000.000',
+      '+2000000',
+      '2.000.000,50',
+      '2,000,000',
+      '20.00.000',
+      '2.5',
+      '2 000 000',
+      'abc',
+      '1e7',
+      '1234567890123',
+    ]) {
+      expect(parsePesos(text)).toBeNull()
+    }
+  })
+
+  it('parses days within the period and rejects the rest', () => {
+    expect(parseDays('180', 180)).toBe(180)
+    expect(parseDays('0', 180)).toBe(0)
+    for (const text of ['', '181', '-5', '4.5', '1e2', 'abc']) {
+      expect(parseDays(text, 180)).toBeNull()
+    }
   })
 })

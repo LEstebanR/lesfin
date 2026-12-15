@@ -62,7 +62,7 @@ const faqs = [
   {
     question:
       '¿El auxilio de transporte se incluye en la prima y las cesantías?',
-    answer: `Sí. Si ganas hasta dos salarios mínimos tienes derecho al auxilio de transporte, y este se suma al salario para liquidar la prima y las cesantías (no las vacaciones). En ${year} el auxilio es de ${pesos.format(constants.transportAllowance)} y aplica para salarios de hasta ${pesos.format(2 * constants.smmlv)}.`,
+    answer: `Sí, cuando corresponda. El auxilio de transporte solo aplica a quien gana hasta dos salarios mínimos (${pesos.format(2 * constants.smmlv)} en ${year}), pero ganar eso no basta: por ejemplo, si el empleador te suministra el transporte, no te lo paga. Cuando lo recibes, se suma al salario para liquidar la prima y las cesantías (no las vacaciones). En ${year} es de ${pesos.format(constants.transportAllowance)}. En la calculadora puedes indicar si lo recibes.`,
   },
   {
     question: '¿Quién no recibe prima ni cesantías?',
@@ -123,7 +123,8 @@ export default function Page() {
                 <p>
                   La legislación laboral colombiana liquida las prestaciones
                   sobre un año de 360 días. La base es el salario mensual, más
-                  el auxilio de transporte si ganas hasta dos salarios mínimos.
+                  el auxilio de transporte cuando lo recibes (solo aplica hasta
+                  dos salarios mínimos).
                 </p>
                 <ul>
                   <li>
@@ -140,8 +141,8 @@ export default function Page() {
                   </li>
                 </ul>
                 <p>
-                  Por ejemplo, con el salario mínimo de {year} y el año
-                  completo, la base es{' '}
+                  Por ejemplo, con el salario mínimo de {year}, auxilio de
+                  transporte y el año completo, la base es{' '}
                   {pesos.format(constants.smmlv + constants.transportAllowance)}
                   : la prima de cada semestre es la mitad de eso, las cesantías
                   son una base completa y los intereses, el 12 % de las

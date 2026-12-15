@@ -15,6 +15,10 @@ export type PrimaCesantiasInput = {
   semesterDays: number
   // Days worked in the year the cesantías cover (1–360).
   yearDays: number
+  // Whether the worker actually receives the auxilio de transporte. Earning up
+  // to 2 SMMLV isn't enough: e.g. an employer that provides transport doesn't
+  // pay it, so it's an explicit choice rather than inferred from the salary.
+  receivesTransportAllowance: boolean
 }
 
 export type PrimaCesantiasResult = {
@@ -31,9 +35,9 @@ function clampDays(days: number, max: number): number {
   return Math.min(Math.max(Math.floor(days), 0), max)
 }
 
-// The transport allowance is part of the base for prima and cesantías for
-// anyone who is entitled to it (up to 2 SMMLV, inclusive).
-export function receivesTransportAllowance(
+// The transport allowance only exists up to 2 SMMLV (inclusive). When it's
+// paid, it's part of the base for prima and cesantías.
+export function isEligibleForTransportAllowance(
   monthlySalary: number,
   constants: ColombiaLaborConstants = CURRENT_COLOMBIA_LABOR_CONSTANTS
 ): boolean {
@@ -54,10 +58,9 @@ export function calculatePrimaCesantias(
   const semesterDays = clampDays(input.semesterDays, DAYS_PER_SEMESTER)
   const yearDays = clampDays(input.yearDays, DAYS_PER_YEAR)
 
-  const includesTransportAllowance = receivesTransportAllowance(
-    salary,
-    constants
-  )
+  const includesTransportAllowance =
+    input.receivesTransportAllowance &&
+    isEligibleForTransportAllowance(salary, constants)
   const baseSalary =
     salary + (includesTransportAllowance ? constants.transportAllowance : 0)
 
@@ -73,4 +76,24 @@ export function calculatePrimaCesantias(
     cesantias: Math.round(cesantias),
     cesantiasInterest: Math.round(cesantiasInterest),
   }
+}
+
+const MAX_SALARY_DIGITS = 12
+
+// Whole pesos, written plain (2500000) or with es-CO thousands separators
+// (2.500.000). Anything else, including a sign or decimals, is rejected
+// instead of being coerced into a different amount.
+export function parsePesos(text: string): number | null {
+  const trimmed = text.trim()
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(trimmed)) return null
+  const digits = trimmed.replaceAll('.', '')
+  if (digits.length > MAX_SALARY_DIGITS) return null
+  return Number(digits)
+}
+
+export function parseDays(text: string, max: number): number | null {
+  const trimmed = text.trim()
+  if (!/^\d{1,3}$/.test(trimmed)) return null
+  const days = Number(trimmed)
+  return days <= max ? days : null
 }
