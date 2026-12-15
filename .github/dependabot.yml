@@ -43,3 +43,11 @@ updates:
         update-types: [version-update:semver-minor, version-update:semver-major]
       - dependency-name: react-native-*
         update-types: [version-update:semver-major]
+      # TypeScript 7 is the native (Go) compiler with no JavaScript API, and
+      # typescript-eslint does not support it yet. Revisit when it does.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # @polar-sh/sdk 1.x is a rewrite (versioned API, snake_case payloads):
+      # migrating billing and the webhook is a deliberate, tested change.
+      - dependency-name: '@polar-sh/sdk'
+        update-types: [version-update:semver-major]
