@@ -48,9 +48,15 @@ export function Plan() {
   async function goToCheckout() {
     setIsRedirecting(true)
     try {
-      const { url } = await createProCheckout()
+      const result = await createProCheckout()
+      if ('error' in result) {
+        toast.error(t('plan.alreadySubscribed'))
+        await queryClient.invalidateQueries({ queryKey: queryKeys.planUsage })
+        setIsRedirecting(false)
+        return
+      }
       track('checkout_started', { source: 'plan' })
-      window.location.assign(url)
+      window.location.assign(result.url)
     } catch (error) {
       console.error(error)
       toast.error(t('plan.checkoutError'))

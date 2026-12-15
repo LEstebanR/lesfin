@@ -1,4 +1,5 @@
 import { hasProAccess } from '@/lib/billing-entitlements'
+import { billingLog } from '@/lib/billing-observability'
 import type { Prisma } from '@prisma/client'
 
 export type BillingTx = Pick<
@@ -37,6 +38,8 @@ export type PolarOrderData = {
   subscriptionId?: string | null
   createdAt?: Date | null
   modifiedAt?: Date | null
+  customer?: { externalId?: string | null }
+  metadata?: { userId?: string | null }
 }
 
 export type BillingEventResult =
@@ -49,12 +52,14 @@ export type BillingEventResult =
   | 'ignored_partial_refund'
   | 'ignored_past_period_refund'
   | 'ignored_superseded'
+  | 'ignored_other_subscription'
 
 // Outcomes that skip something a person may need to look at.
 export const WARN_OUTCOMES: ReadonlySet<BillingEventResult> = new Set([
   'ignored_unknown_user',
   'ignored_refunded',
   'ignored_superseded',
+  'ignored_other_subscription',
 ])
 
 // Thrown to roll back the transaction and answer 500, so Polar retries the
@@ -113,7 +118,9 @@ async function lockUser(tx: BillingTx, id: string) {
 async function applyRefund(
   tx: BillingTx,
   order: PolarOrderData,
-  productId: string | undefined
+  productId: string | undefined,
+  logContext: { correlationId?: string; eventId?: string },
+  now: Date
 ): Promise<BillingEventResult> {
   if (order.productId && order.productId !== productId) return 'ignored_product'
   // Policy: only a full refund removes access. A partial refund is a goodwill
@@ -126,9 +133,33 @@ async function applyRefund(
     where: { polarSubscriptionId: order.subscriptionId },
     select: { userId: true },
   })
-  // The subscription event may not have been applied yet. Retry instead of
-  // acknowledging, or the refund would be lost.
   if (!found) {
+    // Refunding the second subscription of a double purchase: it is never
+    // stored while the user's row grants access, so retrying would never
+    // succeed. A row without access will be replaced by this subscription's
+    // own event, so the refund must keep retrying until then.
+    const userId = resolveBillingUserId(order)
+    const stored =
+      userId && (await lockUser(tx, userId))
+        ? await tx.billingSubscription.findUnique({
+            where: { userId },
+            select: { polarSubscriptionId: true, status: true, endsAt: true },
+          })
+        : null
+    if (stored && hasProAccess(stored, now)) {
+      billingLog('warn', 'webhook.subscription_conflict', {
+        ...logContext,
+        provider: 'polar',
+        eventType: 'order.refunded',
+        outcome: 'ignored_other_subscription',
+        userId,
+        storedSubscriptionId: stored.polarSubscriptionId,
+        incomingSubscriptionId: order.subscriptionId,
+      })
+      return 'ignored_other_subscription'
+    }
+    // The subscription event may not have been applied yet. Retry instead of
+    // acknowledging, or the refund would be lost.
     throw new BillingRetryError('Refunded subscription is not stored yet')
   }
   await lockUser(tx, found.userId)
@@ -212,15 +243,17 @@ export async function applyBillingEvent(
     data,
     productId,
     now = new Date(),
+    logContext = {},
   }: {
     eventType: string
     data: PolarSubscriptionData | PolarCustomerStateData | PolarOrderData
     productId: string | undefined
     now?: Date
+    logContext?: { correlationId?: string; eventId?: string }
   }
 ): Promise<BillingEventResult> {
   if (eventType === 'order.refunded') {
-    return applyRefund(tx, data as PolarOrderData, productId)
+    return applyRefund(tx, data as PolarOrderData, productId, logContext, now)
   }
 
   let subscription: PolarSubscriptionData
@@ -252,8 +285,10 @@ export async function applyBillingEvent(
 
   // A user has a single BillingSubscription row: the subscription that
   // currently defines their access. A different Polar subscription (e.g. a
-  // purchase after a refund) replaces it unless it is older or would remove
-  // access that the current one still grants.
+  // purchase after a refund) replaces it only when it is not older and the
+  // current one no longer grants access. Otherwise two paid subscriptions
+  // (a double purchase) would keep swapping the row, and canceling from the
+  // app would only cancel whichever one is stored.
   const existing = await tx.billingSubscription.findUnique({
     where: { userId },
     select: {
@@ -266,10 +301,6 @@ export async function applyBillingEvent(
   })
   const sameSubscription = existing?.polarSubscriptionId === subscription.id
   const modifiedAt = providerTimestamp(subscription)
-  if (isStaleEvent(modifiedAt, existing?.providerModifiedAt)) {
-    return 'ignored_stale'
-  }
-
   const revoked = eventType === 'subscription.revoked'
   const currentPeriodEnd = subscription.currentPeriodEnd ?? null
   // A revoked subscription (e.g. a lost dispute) ends now, even when Polar
@@ -294,6 +325,30 @@ export async function applyBillingEvent(
       ? 'canceled'
       : subscription.status
   const pro = !revoked && hasProAccess({ status, endsAt }, now)
+
+  const conflictsWithStored =
+    !!existing && !sameSubscription && hasProAccess(existing, now)
+
+  // Customer state is a snapshot of now, not an old state of that
+  // subscription: when it lists another paid subscription and the stored one
+  // no longer grants access, that subscription takes over even if it has not
+  // changed since before the stored one ended.
+  const takesOverFromSnapshot =
+    eventType === 'customer.state_changed' &&
+    !!existing &&
+    !sameSubscription &&
+    pro &&
+    !hasProAccess(existing, now)
+
+  // A late first event of another paid subscription is still a double
+  // purchase: it falls through to the conflict below, which never writes.
+  if (
+    isStaleEvent(modifiedAt, existing?.providerModifiedAt) &&
+    !(conflictsWithStored && pro) &&
+    !takesOverFromSnapshot
+  ) {
+    return 'ignored_stale'
+  }
 
   // Polar does not order deliveries, and the twin of a revoke carries the same
   // modifiedAt and status: a canceled event no newer than the stored one must
@@ -322,8 +377,18 @@ export async function applyBillingEvent(
       return 'ignored_refunded'
     }
   }
-  if (existing && !sameSubscription && !pro && hasProAccess(existing, now)) {
-    return 'ignored_superseded'
+  if (conflictsWithStored) {
+    const outcome = pro ? 'ignored_other_subscription' : 'ignored_superseded'
+    billingLog('warn', 'webhook.subscription_conflict', {
+      ...logContext,
+      provider: 'polar',
+      eventType,
+      outcome,
+      userId,
+      storedSubscriptionId: existing.polarSubscriptionId,
+      incomingSubscriptionId: subscription.id,
+    })
+    return outcome
   }
   const fields = {
     polarSubscriptionId: subscription.id,
