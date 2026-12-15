@@ -8,10 +8,10 @@ import { useCurrency } from '@/components/currency-provider'
 import { useLanguage } from '@/components/language-provider'
 import { track } from '@/lib/analytics'
 import { formatMoney, parseCurrencyInput } from '@/lib/currency'
-import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { useAccounts, useDebts } from '@/lib/queries'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -39,6 +39,7 @@ import {
   DebtCategoryNotice,
   useDebtCategoryBlocked,
 } from './debt-category-notice'
+import { PlanLimitAlert, usePlanLimitAlert } from './plan-limit-alert'
 import { useDashboardRefresh } from './refresh-provider'
 
 export function AddTransactionDialog({
@@ -52,10 +53,12 @@ export function AddTransactionDialog({
 }) {
   const currency = useCurrency()
   const { t } = useLanguage()
+  const router = useRouter()
   const { triggerRefresh } = useDashboardRefresh()
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
   const setIsOpen = setControlledOpen ?? setInternalOpen
+  const planLimit = usePlanLimitAlert(isOpen)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { data: rawAccounts = [], isLoading: loadingAccounts } = useAccounts()
   const { data: rawDebts = [] } = useDebts()
@@ -136,6 +139,7 @@ export function AddTransactionDialog({
     }
 
     setIsSubmitting(true)
+    planLimit.clear()
 
     try {
       if (data.type === 'transfer') {
@@ -161,7 +165,12 @@ export function AddTransactionDialog({
       } else {
         const amount = parseCurrencyInput(formData.get('amount'))
 
-        await createTransaction(formData)
+        const result = await createTransaction(formData)
+        if (!result.ok) {
+          planLimit.report(result.resource)
+          setIsSubmitting(false)
+          return
+        }
         track('transaction_created', {
           type: data.type === 'income' ? 'income' : 'expense',
         })
@@ -187,11 +196,7 @@ export function AddTransactionDialog({
       setIsOpen(false)
     } catch (error) {
       console.error('Error creating transaction/transfer:', error)
-      toast.error(
-        isPlanLimitError(error)
-          ? t('transactions.transactionLimitReached')
-          : t('transactions.saveFailed')
-      )
+      toast.error(t('transactions.saveFailed'))
     }
 
     setIsSubmitting(false)
@@ -363,6 +368,15 @@ export function AddTransactionDialog({
                 t('transactions.addTransaction')
               )}
             </Button>
+            {planLimit.resource && (
+              <PlanLimitAlert
+                resource={planLimit.resource}
+                onSeePro={(href) => {
+                  setIsOpen(false)
+                  router.push(href)
+                }}
+              />
+            )}
           </form>
         </Form>
       </DialogContent>

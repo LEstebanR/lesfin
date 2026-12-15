@@ -12,6 +12,7 @@ import {
   updateAccountSchema,
 } from '@/app/dashboard/accounts/domain'
 import { parseCurrencyInputOrZero } from '@/lib/currency'
+import { refusingPlanLimits } from '@/lib/plan-limits-shared'
 import { getServerSession } from '@/lib/session'
 import { put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
@@ -30,17 +31,19 @@ export async function createAccount(formData: FormData) {
   const session = await getServerSession()
   if (!session) throw new Error('Not authenticated')
 
-  return createAccountForUser(session.user.id, {
-    accountName: formData.get('accountName') as string,
-    accountType: formData.get('accountType') as z.infer<
-      typeof accountTypeSchema
-    >,
-    initialBalance: parseCurrencyInputOrZero(formData.get('initialBalance')),
-    description: formData.get('description') as string | null,
-    color: formData.get('color') as string | null,
-    logoUrl: formData.get('logoUrl') as string | null,
-    icon: formData.get('icon') as string | null,
-  })
+  return refusingPlanLimits(() =>
+    createAccountForUser(session.user.id, {
+      accountName: formData.get('accountName') as string,
+      accountType: formData.get('accountType') as z.infer<
+        typeof accountTypeSchema
+      >,
+      initialBalance: parseCurrencyInputOrZero(formData.get('initialBalance')),
+      description: formData.get('description') as string | null,
+      color: formData.get('color') as string | null,
+      logoUrl: formData.get('logoUrl') as string | null,
+      icon: formData.get('icon') as string | null,
+    })
+  )
 }
 
 // Uploaded logos are stored publicly and referenced directly by the account.

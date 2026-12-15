@@ -8,3 +8,22 @@ export class BusinessRuleError extends Error {
     this.name = 'BusinessRuleError'
   }
 }
+
+export type PlanLimitResource =
+  | 'accounts'
+  | 'debts'
+  | 'subscriptions'
+  | 'transactions'
+
+// A Free-plan limit refused a create. Still a BusinessRuleError so the REST
+// API and MCP keep returning its message; web actions turn it into a typed
+// result because React hides thrown messages in production builds.
+export class PlanLimitError extends BusinessRuleError {
+  constructor(
+    readonly resource: PlanLimitResource,
+    message: string
+  ) {
+    super(message)
+    this.name = 'PlanLimitError'
+  }
+}

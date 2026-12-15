@@ -15,6 +15,7 @@ import {
   transferSchema,
 } from '@/app/dashboard/transactions/schemas'
 import { parseCurrencyInput } from '@/lib/currency'
+import { refusingPlanLimits } from '@/lib/plan-limits-shared'
 import { getServerSession } from '@/lib/session'
 
 export async function getTransactions() {
@@ -46,7 +47,9 @@ export async function createTransaction(formData: FormData) {
     date: new Date(formData.get('date') as string),
   })
 
-  return createTransactionForUser(session.user.id, parsed)
+  return refusingPlanLimits(() =>
+    createTransactionForUser(session.user.id, parsed)
+  )
 }
 
 export async function updateTransaction(id: string, formData: FormData) {

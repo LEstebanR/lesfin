@@ -23,7 +23,8 @@ import {
   revertDebtPayment,
   updateDebtPayment,
 } from '@/lib/debt-payments'
-import { getUserPlan, reconcileDebtLocks } from '@/lib/plan-limits'
+import { PlanLimitError } from '@/lib/errors'
+import { FREE_LIMITS, getUserPlan, reconcileDebtLocks } from '@/lib/plan-limits'
 import { prisma } from '@/lib/prisma'
 import {
   optionalString,
@@ -57,6 +58,19 @@ const debtInterestChargePatchSchema = z.object({
 })
 
 type DebtRow = Awaited<ReturnType<typeof prisma.debt.findFirstOrThrow>>
+
+export async function assertCanCreateDebtForUser(userId: string) {
+  const plan = await getUserPlan(userId)
+  if (plan === 'PRO') return
+
+  const debtCount = await prisma.debt.count({ where: { userId } })
+  if (debtCount >= FREE_LIMITS.debts) {
+    throw new PlanLimitError(
+      'debts',
+      `Free plan is limited to ${FREE_LIMITS.debts} debts. Upgrade to Pro for unlimited debts.`
+    )
+  }
+}
 
 // Decimal fields don't survive RSC serialization.
 export function serializeDebt(debt: DebtRow) {

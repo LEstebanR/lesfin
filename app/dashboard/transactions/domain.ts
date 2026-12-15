@@ -15,7 +15,7 @@ import type {
   TransactionInput,
   TransferInput,
 } from '@/app/dashboard/transactions/schemas'
-import { BusinessRuleError } from '@/lib/errors'
+import { BusinessRuleError, PlanLimitError } from '@/lib/errors'
 import {
   DEBT_CATEGORY_BLOCKED_MESSAGE,
   isDebtCategoryBlocked,
@@ -150,7 +150,8 @@ export async function createTransactionForUser(
       where: { userId, date: currentMonthRange() },
     })
     if (monthlyCount >= FREE_LIMITS.transactionsPerMonth) {
-      throw new BusinessRuleError(
+      throw new PlanLimitError(
+        'transactions',
         `Free plan is limited to ${FREE_LIMITS.transactionsPerMonth} transactions per month. Upgrade to Pro for unlimited transactions.`
       )
     }

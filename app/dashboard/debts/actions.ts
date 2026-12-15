@@ -1,6 +1,7 @@
 'use server'
 
 import {
+  assertCanCreateDebtForUser,
   createDebtInterestChargeForUser,
   createDebtPaymentForUser,
   debtPaymentSchema,
@@ -21,7 +22,7 @@ import {
   MAX_INTEREST_RATE,
   parsePercentInput,
 } from '@/lib/debt-interest'
-import { FREE_LIMITS, getUserPlan } from '@/lib/plan-limits'
+import { refusingPlanLimits } from '@/lib/plan-limits-shared'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from '@/lib/session'
 import { positiveAmount, requiredString } from '@/lib/validation'
@@ -114,54 +115,50 @@ export async function createDebt(formData: FormData) {
   const session = await getServerSession()
   if (!session) throw new Error('Not authenticated')
 
-  const plan = await getUserPlan(session.user.id)
-  if (plan !== 'PRO') {
-    const debtCount = await prisma.debt.count({
-      where: { userId: session.user.id },
-    })
-    if (debtCount >= FREE_LIMITS.debts) {
-      throw new Error(
-        `Free plan is limited to ${FREE_LIMITS.debts} debts. Upgrade to Pro for unlimited debts.`
-      )
-    }
-  }
+  const userId = session.user.id
 
-  const rawType = (formData.get('type') as string) || 'loan'
-  const {
-    name,
-    type,
-    originalAmount,
-    minimumPayment,
-    paymentDueDay,
-    creditLimit,
-  } = createDebtSchema.parse({
-    name: formData.get('name'),
-    type: rawType,
-    originalAmount: parseCurrencyInput(formData.get('originalAmount')),
-    minimumPayment: parseOptionalCurrencyInput(formData.get('minimumPayment')),
-    paymentDueDay: parsePaymentDueDay(formData.get('paymentDueDay')),
-    creditLimit:
-      rawType === 'credit_card'
-        ? parseOptionalCurrencyInput(formData.get('creditLimit'))
-        : null,
-  })
-  const interestTerms = parseInterestTerms(formData)
+  return refusingPlanLimits(async () => {
+    await assertCanCreateDebtForUser(userId)
 
-  const debt = await prisma.debt.create({
-    data: {
-      userId: session.user.id,
+    const rawType = (formData.get('type') as string) || 'loan'
+    const {
       name,
       type,
       originalAmount,
-      remainingBalance: originalAmount,
       minimumPayment,
       paymentDueDay,
       creditLimit,
-      ...interestTerms,
-    },
-  })
+    } = createDebtSchema.parse({
+      name: formData.get('name'),
+      type: rawType,
+      originalAmount: parseCurrencyInput(formData.get('originalAmount')),
+      minimumPayment: parseOptionalCurrencyInput(
+        formData.get('minimumPayment')
+      ),
+      paymentDueDay: parsePaymentDueDay(formData.get('paymentDueDay')),
+      creditLimit:
+        rawType === 'credit_card'
+          ? parseOptionalCurrencyInput(formData.get('creditLimit'))
+          : null,
+    })
+    const interestTerms = parseInterestTerms(formData)
 
-  return serializeDebt(debt)
+    const debt = await prisma.debt.create({
+      data: {
+        userId,
+        name,
+        type,
+        originalAmount,
+        remainingBalance: originalAmount,
+        minimumPayment,
+        paymentDueDay,
+        creditLimit,
+        ...interestTerms,
+      },
+    })
+
+    return serializeDebt(debt)
+  })
 }
 
 export async function updateDebt(id: string, formData: FormData) {

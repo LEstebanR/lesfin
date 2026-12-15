@@ -8,7 +8,7 @@ import {
   type CreateSubscriptionInput,
   updateSubscriptionSchema,
 } from '@/app/dashboard/subscriptions/schemas'
-import { BusinessRuleError } from '@/lib/errors'
+import { PlanLimitError } from '@/lib/errors'
 import {
   FREE_LIMITS,
   getUserPlan,
@@ -48,7 +48,8 @@ export async function createSubscriptionForUser(
       where: { userId, isActive: true },
     })
     if (activeCount >= FREE_LIMITS.subscriptions) {
-      throw new BusinessRuleError(
+      throw new PlanLimitError(
+        'subscriptions',
         `Free plan is limited to ${FREE_LIMITS.subscriptions} subscriptions. Upgrade to Pro for unlimited subscriptions.`
       )
     }

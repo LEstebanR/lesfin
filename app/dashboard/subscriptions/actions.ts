@@ -12,6 +12,7 @@ import {
 } from '@/app/dashboard/subscriptions/schemas'
 import { createTransaction } from '@/app/dashboard/transactions/actions'
 import { parseCurrencyInput } from '@/lib/currency'
+import { refusingPlanLimits } from '@/lib/plan-limits-shared'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from '@/lib/session'
 import { positiveAmount, uuidField, validDate } from '@/lib/validation'
@@ -63,7 +64,9 @@ export async function createSubscription(formData: FormData) {
     startDate: new Date(formData.get('startDate') as string),
   })
 
-  return createSubscriptionForUser(session.user.id, parsed)
+  return refusingPlanLimits(() =>
+    createSubscriptionForUser(session.user.id, parsed)
+  )
 }
 
 export async function updateSubscription(id: string, formData: FormData) {

@@ -3,9 +3,9 @@
 import { createDebt } from '@/app/dashboard/debts/actions'
 import { useLanguage } from '@/components/language-provider'
 import { track } from '@/lib/analytics'
-import { isPlanLimitError } from '@/lib/plan-limits-shared'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader, PlusIcon } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -34,6 +34,7 @@ import {
 } from '../ui/select'
 import { TextField } from '../ui/text-field'
 import { InterestTermsFields } from './interest-terms-fields'
+import { PlanLimitAlert, usePlanLimitAlert } from './plan-limit-alert'
 import { useDashboardRefresh } from './refresh-provider'
 
 export function AddDebtDialog({
@@ -46,10 +47,12 @@ export function AddDebtDialog({
   onOpenChange?: (open: boolean) => void
 }) {
   const { t } = useLanguage()
+  const router = useRouter()
   const { triggerRefresh } = useDashboardRefresh()
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = controlledOpen ?? internalOpen
   const setIsOpen = setControlledOpen ?? setInternalOpen
+  const planLimit = usePlanLimitAlert(isOpen)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [debtType, setDebtType] = useState('loan')
   const formRef = useRef<HTMLFormElement>(null)
@@ -67,21 +70,23 @@ export function AddDebtDialog({
     setIsSubmitting(true)
     const formData = new FormData(formRef.current!)
 
+    planLimit.clear()
+
     try {
-      await createDebt(formData)
-      track('debt_created', { debt_type: debtType })
-      toast.success(t('debts.debtCreated'))
-      triggerRefresh()
-      form.reset({ name: '', originalAmount: '' })
-      setDebtType('loan')
-      setIsOpen(false)
+      const result = await createDebt(formData)
+      if (!result.ok) {
+        planLimit.report(result.resource)
+      } else {
+        track('debt_created', { debt_type: debtType })
+        toast.success(t('debts.debtCreated'))
+        triggerRefresh()
+        form.reset({ name: '', originalAmount: '' })
+        setDebtType('loan')
+        setIsOpen(false)
+      }
     } catch (error) {
       console.error('Error creating debt:', error)
-      toast.error(
-        isPlanLimitError(error)
-          ? t('debts.debtLimitReached')
-          : t('debts.saveFailed')
-      )
+      toast.error(t('debts.saveFailed'))
     }
 
     setIsSubmitting(false)
@@ -161,6 +166,15 @@ export function AddDebtDialog({
                 </>
               )}
             </Button>
+            {planLimit.resource && (
+              <PlanLimitAlert
+                resource={planLimit.resource}
+                onSeePro={(href) => {
+                  setIsOpen(false)
+                  router.push(href)
+                }}
+              />
+            )}
           </form>
         </Form>
       </DialogContent>

@@ -1,6 +1,7 @@
 // Pure plan-limit logic with no Prisma import, so it can be pulled into
 // client components (e.g. to disable "previous month" navigation for Free
 // users) as well as server actions in lib/plan-limits.ts.
+import { PlanLimitError, type PlanLimitResource } from './errors'
 
 export const FREE_LIMITS = {
   accounts: 2,
@@ -32,10 +33,26 @@ export function monthsBack(month: number, year: number): number {
   return (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month)
 }
 
-export const PLAN_LIMIT_ERROR_PREFIX = 'Free plan is limited'
+export const PLAN_LIMIT_REACHED = 'PLAN_LIMIT_REACHED'
 
-export function isPlanLimitError(error: unknown): boolean {
-  return (
-    error instanceof Error && error.message.startsWith(PLAN_LIMIT_ERROR_PREFIX)
-  )
+export type PlanLimitRefusal = {
+  ok: false
+  code: typeof PLAN_LIMIT_REACHED
+  resource: PlanLimitResource
+}
+
+// What a create action that can hit a Free limit returns to the web forms.
+export type PlanLimitedResult<T> = { ok: true; data: T } | PlanLimitRefusal
+
+export async function refusingPlanLimits<T>(
+  run: () => Promise<T>
+): Promise<PlanLimitedResult<T>> {
+  try {
+    return { ok: true, data: await run() }
+  } catch (error) {
+    if (error instanceof PlanLimitError) {
+      return { ok: false, code: PLAN_LIMIT_REACHED, resource: error.resource }
+    }
+    throw error
+  }
 }
