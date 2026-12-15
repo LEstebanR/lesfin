@@ -1,4 +1,5 @@
 import { blogAlternates, getAllPostsMeta } from '@/lib/blog'
+import { PRIMA_CALCULATOR_PATH } from '@/lib/blog-cta'
 import {
   absoluteLanguageAlternates,
   blogIndexLanguageAlternates,
@@ -65,6 +66,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}${PILLAR_PAGE_PATH}`,
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}${PRIMA_CALCULATOR_PATH}`,
       lastModified,
       changeFrequency: 'monthly',
       priority: 0.8,

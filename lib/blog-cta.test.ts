@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'bun:test'
 
+import { attributionCookieValue, parseAttributionCookie } from './attribution'
 import { getAllPostsMeta } from './blog'
 import {
   BLOG_CTA_FEATURE_BY_POST_ID,
   blogCtaFeature,
   blogPostCtaHref,
   signupHrefWithUtm,
+  toolCtaHref,
 } from './blog-cta'
 
 describe('blog CTAs', () => {
@@ -41,5 +43,26 @@ describe('blog CTAs', () => {
     ).toBe(
       '/signup?utm_source=guide&utm_medium=pillar&utm_campaign=presupuesto-personal-colombia&utm_content=closing'
     )
+  })
+
+  it('tags free tool signups with utm_source=tool', () => {
+    expect(toolCtaHref('calculadora-prima-cesantias', 'result')).toBe(
+      '/signup?utm_source=tool&utm_medium=calculator&utm_campaign=calculadora-prima-cesantias&utm_content=result'
+    )
+  })
+
+  it('records the tool as the first-touch source at signup', () => {
+    const href = toolCtaHref('calculadora-prima-cesantias', 'closing')
+    const search = href.slice(href.indexOf('?'))
+    const touch = parseAttributionCookie(
+      attributionCookieValue(search, '/signup', undefined) ?? undefined
+    )
+    expect(touch).toMatchObject({
+      utmSource: 'tool',
+      utmMedium: 'calculator',
+      utmCampaign: 'calculadora-prima-cesantias',
+      utmContent: 'closing',
+      landingPath: '/signup',
+    })
   })
 })

@@ -51,10 +51,10 @@ export interface FeaturedGuide {
 
 export function LandingPage({
   seasonalPost,
-  featuredGuide,
+  featuredGuides = [],
 }: {
   seasonalPost?: SeasonalPost
-  featuredGuide?: FeaturedGuide
+  featuredGuides?: FeaturedGuide[]
 } = {}) {
   const pathname = usePathname()
   const { t } = useLanguage()
@@ -612,28 +612,33 @@ export function LandingPage({
         </div>
       </section>
 
-      {featuredGuide && (
-        <section className="w-full px-4 pt-24">
-          <div className="bg-card shadow-soft mx-auto flex max-w-4xl flex-col gap-6 rounded-3xl p-8 md:flex-row md:items-center md:justify-between">
-            <div className="max-w-xl">
-              <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.2em] uppercase">
-                {featuredGuide.eyebrow}
-              </p>
-              <h2 className="text-2xl leading-tight font-black tracking-tight">
-                <Link href={featuredGuide.href} className="hover:underline">
-                  {featuredGuide.title}
+      {featuredGuides.length > 0 && (
+        <section className="flex w-full flex-col gap-6 px-4 pt-24">
+          {featuredGuides.map((featuredGuide) => (
+            <div
+              key={featuredGuide.href}
+              className="bg-card shadow-soft mx-auto flex w-full max-w-4xl flex-col gap-6 rounded-3xl p-8 md:flex-row md:items-center md:justify-between"
+            >
+              <div className="max-w-xl">
+                <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.2em] uppercase">
+                  {featuredGuide.eyebrow}
+                </p>
+                <h2 className="text-2xl leading-tight font-black tracking-tight">
+                  <Link href={featuredGuide.href} className="hover:underline">
+                    {featuredGuide.title}
+                  </Link>
+                </h2>
+                <p className="text-muted-foreground mt-2 leading-relaxed">
+                  {featuredGuide.description}
+                </p>
+              </div>
+              <Button asChild className="shrink-0">
+                <Link href={featuredGuide.href}>
+                  {featuredGuide.label} <ArrowRight className="h-4 w-4" />
                 </Link>
-              </h2>
-              <p className="text-muted-foreground mt-2 leading-relaxed">
-                {featuredGuide.description}
-              </p>
+              </Button>
             </div>
-            <Button asChild className="shrink-0">
-              <Link href={featuredGuide.href}>
-                {featuredGuide.label} <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
+          ))}
         </section>
       )}
 
