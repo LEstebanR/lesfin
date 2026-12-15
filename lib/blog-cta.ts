@@ -52,3 +52,17 @@ export function blogPostCtaHref(postId: string, locale: 'en' | 'es'): string {
     content: `${locale}_${blogCtaFeature(postId)}`,
   })
 }
+
+export const PRIMA_CALCULATOR_PATH =
+  '/es/herramientas/calculadora-prima-cesantias'
+
+// Free tools tag their signups with utm_source=tool so the first-touch
+// attribution tells them apart from blog and guide traffic.
+export function toolCtaHref(tool: string, content: string): string {
+  return signupHrefWithUtm({
+    source: 'tool',
+    medium: 'calculator',
+    campaign: tool,
+    content,
+  })
+}

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Footer } from '@/components/ui/footer'
 import { Header } from '@/components/ui/header'
 import { getAllPostsMeta, getPostMeta } from '@/lib/blog'
-import { signupHrefWithUtm } from '@/lib/blog-cta'
+import { PRIMA_CALCULATOR_PATH, signupHrefWithUtm } from '@/lib/blog-cta'
 import { blogIndexHref } from '@/lib/locale-routes'
 import { PILLAR_PAGE_PATH, type PillarPostSlug } from '@/lib/pillar-pages'
 import { siteUrl, socialImage } from '@/lib/site'
@@ -206,7 +206,15 @@ export default function Page() {
                   Diciembre y junio traen ingresos extra y también gastos extra.
                   En <PostLink slug="como-distribuir-la-prima" /> te mostramos
                   cómo repartirla entre gastos, ahorro y metas sin que se acabe
-                  en dos semanas.
+                  en dos semanas. Si no sabes cuánto te va a llegar, calcúlalo
+                  con nuestra{' '}
+                  <Link
+                    href={PRIMA_CALCULATOR_PATH}
+                    className="text-foreground font-semibold underline underline-offset-4"
+                  >
+                    calculadora de prima y cesantías
+                  </Link>
+                  .
                 </p>
 
                 <h2>Deudas, ahorro y suscripciones</h2>

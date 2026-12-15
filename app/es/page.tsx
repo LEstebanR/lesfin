@@ -4,6 +4,7 @@ import {
   LandingPage,
   type SeasonalPost,
 } from '@/components/marketing/landing-page'
+import { PRIMA_CALCULATOR_PATH } from '@/lib/blog-cta'
 import { homeLanguageAlternates } from '@/lib/locale-routes'
 import { PILLAR_PAGE_PATH } from '@/lib/pillar-pages'
 import { siteUrl, socialImage } from '@/lib/site'
@@ -59,14 +60,24 @@ const seasonalPost: SeasonalPost = {
   cta: 'seasonal-prima-signup',
 }
 
-const featuredGuide: FeaturedGuide = {
-  eyebrow: 'Guía',
-  title: 'Presupuesto personal en Colombia',
-  description:
-    'Cómo armarlo paso a paso teniendo en cuenta la prima, las cesantías, el 4x1000 y los cobros en dólares.',
-  href: PILLAR_PAGE_PATH,
-  label: 'Leer la guía',
-}
+const featuredGuides: FeaturedGuide[] = [
+  {
+    eyebrow: 'Guía',
+    title: 'Presupuesto personal en Colombia',
+    description:
+      'Cómo armarlo paso a paso teniendo en cuenta la prima, las cesantías, el 4x1000 y los cobros en dólares.',
+    href: PILLAR_PAGE_PATH,
+    label: 'Leer la guía',
+  },
+  {
+    eyebrow: 'Herramienta gratuita',
+    title: 'Calculadora de prima y cesantías',
+    description:
+      'Escribe tu salario y los días trabajados y mira cuánto te corresponde de prima, cesantías e intereses.',
+    href: PRIMA_CALCULATOR_PATH,
+    label: 'Calcular',
+  },
+]
 
 export default function Page() {
   return (
@@ -91,7 +102,10 @@ export default function Page() {
           }),
         }}
       />
-      <LandingPage seasonalPost={seasonalPost} featuredGuide={featuredGuide} />
+      <LandingPage
+        seasonalPost={seasonalPost}
+        featuredGuides={featuredGuides}
+      />
     </LanguageProvider>
   )
 }

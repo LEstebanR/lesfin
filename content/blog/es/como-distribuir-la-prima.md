@@ -9,7 +9,7 @@ La prima de diciembre llega justo cuando más gastos aparecen: regalos, comidas,
 
 ## Primero, cuánto te va a llegar
 
-En Colombia, la prima de servicios equivale a 15 días de salario por cada semestre trabajado y la de diciembre se paga a más tardar el 20 de diciembre. Si entraste a trabajar a mitad del semestre, te pagan la parte proporcional. Revisa tu desprendible o pregunta en nómina para tener la cifra real: planear con un número inventado es la forma más rápida de quedarte corto.
+En Colombia, la prima de servicios equivale a 15 días de salario por cada semestre trabajado y la de diciembre se paga a más tardar el 20 de diciembre. Si entraste a trabajar a mitad del semestre, te pagan la parte proporcional. Para tener un estimado, usa nuestra [calculadora de prima y cesantías](/es/herramientas/calculadora-prima-cesantias), y confírmalo con tu desprendible o en nómina: planear con un número inventado es la forma más rápida de quedarte corto.
 
 ## Divide la prima en tres partes
 
