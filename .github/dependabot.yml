@@ -51,3 +51,10 @@ updates:
       # migrating billing and the webhook is a deliberate, tested change.
       - dependency-name: '@polar-sh/sdk'
         update-types: [version-update:semver-major]
+      # ESLint 10 breaks `next lint` on Next.js 15: it moves with Next.js 16.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      # @types/node follows the Node.js major Vercel runs (22.x), so the
+      # types never offer APIs the runtime lacks.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
