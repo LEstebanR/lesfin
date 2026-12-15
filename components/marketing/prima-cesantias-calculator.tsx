@@ -6,14 +6,21 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { toolCtaHref } from '@/lib/blog-cta'
+import {
+  type FieldState,
+  daysFieldBlur,
+  daysFieldChange,
+  groupThousands,
+  initialFieldState,
+  salaryFieldBlur,
+  salaryFieldChange,
+} from '@/lib/calculator-fields'
 import type { ColombiaLaborConstants } from '@/lib/colombia-labor-constants'
 import {
   DAYS_PER_SEMESTER,
   DAYS_PER_YEAR,
   calculatePrimaCesantias,
   isEligibleForTransportAllowance,
-  parseDays,
-  parsePesos,
 } from '@/lib/prima-cesantias'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
@@ -24,72 +31,16 @@ const pesos = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
 })
 
-const thousands = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
-
-// A field keeps whatever the visitor typed; `value` only changes when the text
-// parses, so an invalid entry never feeds the calculation.
-type Field = { text: string; value: number; error: string | null }
-
-// A sign, a comma or a letter is wrong at once; a misplaced thousands
-// separator may just be a half-edited number, so it waits for blur.
-const INVALID_CHARACTER = /[^\d.\s]/
-
-function parseSalaryField(text: string): Field | { error: string } {
-  const value = parsePesos(text)
-  if (value === null) {
-    return {
-      error:
-        'Escribe solo números, sin signos ni decimales. Puedes usar puntos para los miles.',
-    }
-  }
-  if (value === 0) return { error: 'Escribe un salario mayor que cero.' }
-  return { text: thousands.format(value), value, error: null }
-}
-
-function parseDaysField(text: string, max: number): Field | { error: string } {
-  const value = parseDays(text, max)
-  if (value === null) {
-    return { error: `Escribe un número entero entre 0 y ${max}.` }
-  }
-  return { text, value, error: null }
-}
-
 function useField(
-  initial: number,
-  initialText: string,
-  parse: (text: string) => Field | { error: string }
+  initial: FieldState,
+  change: (prev: FieldState, text: string) => FieldState,
+  blur: (prev: FieldState) => FieldState
 ) {
-  const [field, setField] = useState<Field>({
-    text: initialText,
-    value: initial,
-    error: null,
-  })
-  const [blurred, setBlurred] = useState(false)
-
-  const onChange = (text: string) => {
-    const parsed = parse(text)
-    setField((current) =>
-      'value' in parsed
-        ? parsed
-        : { text, value: current.value, error: parsed.error }
-    )
-  }
-
-  const visibleError =
-    field.error && (blurred || INVALID_CHARACTER.test(field.text))
-      ? field.error
-      : null
-
+  const [field, setField] = useState(initial)
   return {
-    text: field.text,
-    value: field.value,
-    error: visibleError,
-    invalid: field.error !== null,
-    onChange: (text: string) => {
-      setBlurred(false)
-      onChange(text)
-    },
-    onBlur: () => setBlurred(true),
+    ...field,
+    onChange: (text: string) => setField((prev) => change(prev, text)),
+    onBlur: () => setField(blur),
   }
 }
 
@@ -108,17 +59,19 @@ export function PrimaCesantiasCalculator({
   constants: ColombiaLaborConstants
 }) {
   const salary = useField(
-    constants.smmlv,
-    thousands.format(constants.smmlv),
-    parseSalaryField
+    initialFieldState(constants.smmlv, groupThousands(constants.smmlv)),
+    salaryFieldChange,
+    salaryFieldBlur
   )
   const semesterDays = useField(
-    DAYS_PER_SEMESTER,
-    String(DAYS_PER_SEMESTER),
-    (text) => parseDaysField(text, DAYS_PER_SEMESTER)
+    initialFieldState(DAYS_PER_SEMESTER, String(DAYS_PER_SEMESTER)),
+    (prev, text) => daysFieldChange(prev, text, DAYS_PER_SEMESTER),
+    (prev) => daysFieldBlur(prev, DAYS_PER_SEMESTER)
   )
-  const yearDays = useField(DAYS_PER_YEAR, String(DAYS_PER_YEAR), (text) =>
-    parseDaysField(text, DAYS_PER_YEAR)
+  const yearDays = useField(
+    initialFieldState(DAYS_PER_YEAR, String(DAYS_PER_YEAR)),
+    (prev, text) => daysFieldChange(prev, text, DAYS_PER_YEAR),
+    (prev) => daysFieldBlur(prev, DAYS_PER_YEAR)
   )
   const [wantsTransportAllowance, setWantsTransportAllowance] = useState(true)
 
@@ -138,7 +91,8 @@ export function PrimaCesantiasCalculator({
   const hasErrors = Boolean(
     salary.error || semesterDays.error || yearDays.error
   )
-  const stale = salary.invalid || semesterDays.invalid || yearDays.invalid
+  const stale =
+    hasErrors || salary.pending || semesterDays.pending || yearDays.pending
   const belowMinimum = salary.value < constants.smmlv
 
   return (
