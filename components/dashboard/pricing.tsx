@@ -24,9 +24,14 @@ export function Pricing() {
   async function goToCheckout() {
     setIsRedirecting(true)
     try {
-      const { url } = await createProCheckout()
+      const result = await createProCheckout()
+      if ('error' in result) {
+        toast.error(t('plan.alreadySubscribed'))
+        setIsRedirecting(false)
+        return
+      }
       track('checkout_started', { source: 'pricing' })
-      window.location.assign(url)
+      window.location.assign(result.url)
     } catch (error) {
       console.error(error)
       toast.error(t('plan.checkoutError'))

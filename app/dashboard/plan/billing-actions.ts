@@ -1,5 +1,6 @@
 'use server'
 
+import { hasSubscriptionAccessForUser } from '@/app/dashboard/plan/billing-domain'
 import {
   billingLog,
   createCorrelationId,
@@ -23,6 +24,15 @@ export async function createProCheckout() {
     select: { id: true, name: true, email: true },
   })
   if (!user) throw new Error('User not found')
+
+  if (await hasSubscriptionAccessForUser(user.id)) {
+    billingLog('warn', 'checkout.already_subscribed', {
+      correlationId,
+      userId: user.id,
+      provider: 'polar',
+    })
+    return { error: 'already_subscribed' as const }
+  }
 
   try {
     const checkout = await getPolarClient().checkouts.create({
