@@ -54,6 +54,10 @@ updates:
       # ESLint 10 breaks `next lint` on Next.js 15: it moves with Next.js 16.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
+      # eslint-config-next 15 expects eslint-plugin-react-hooks 5; 7 adds the
+      # React Compiler rules and moves with Next.js 16 too.
+      - dependency-name: eslint-plugin-react-hooks
+        update-types: [version-update:semver-major]
       # @types/node follows the Node.js major Vercel runs (22.x), so the
       # types never offer APIs the runtime lacks.
       - dependency-name: '@types/node'
