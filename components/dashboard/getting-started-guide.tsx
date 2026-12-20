@@ -11,6 +11,7 @@ import {
   shouldOfferFirstMovement,
   shouldShowGettingStarted,
 } from '@/lib/getting-started'
+import { useDebts } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { CheckCircle2, Circle, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -43,6 +44,11 @@ export function GettingStartedGuide({
 }) {
   const { t } = useLanguage()
   const { triggerRefresh } = useDashboardRefresh()
+  const { data: debts = [] } = useDebts()
+  // AddTransactionDialog also accepts an unlocked credit card as the source.
+  const hasMovementSource =
+    progress.account ||
+    debts.some((debt) => debt.type === 'credit_card' && !debt.lockedByPlan)
   // null until localStorage is read, so the guide never flashes for someone
   // who already closed it.
   const [dismissed, setDismissed] = useState<boolean | null>(null)
@@ -105,7 +111,7 @@ export function GettingStartedGuide({
       title: t('overview.gettingStarted.movementTitle'),
       description: t('overview.gettingStarted.movementDesc'),
       cta: t('overview.gettingStarted.movementCta'),
-      blockedHint: progress.account
+      blockedHint: hasMovementSource
         ? undefined
         : t('overview.gettingStarted.movementNeedsAccount'),
     },
