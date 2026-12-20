@@ -6,6 +6,7 @@ import { getAccountIcon } from '@/lib/account-icons'
 import { buildCashFlowSeries } from '@/lib/cash-flow'
 import { formatMoney } from '@/lib/currency'
 import { countsAsExpense } from '@/lib/expenses'
+import { getGettingStartedProgress } from '@/lib/getting-started'
 import {
   useBudgetItems,
   useBudgetOverview,
@@ -52,6 +53,7 @@ import {
 import { Skeleton } from '../ui/skeleton'
 import { AddAccountDialog } from './add-account-dialog'
 import { AddTransactionDialog } from './add-transaction-dialog'
+import { GettingStartedGuide } from './getting-started-guide'
 
 const CATEGORY_COLORS = [
   'var(--chart-1)',
@@ -322,6 +324,15 @@ export function Overview() {
     (item) => item.spent > (item.amount ?? item.suggestedAmount ?? 0)
   )
 
+  const gettingStartedProgress = getGettingStartedProgress({
+    accountCount: accounts.length,
+    transactionCount: transactions.length,
+    transferCount: transfers.length,
+    plannedExpenseCount: monthBudgetItems.length,
+    budgetedCategoryCount: budgetItems.filter((item) => item.amount !== null)
+      .length,
+  })
+
   if (loading) {
     return (
       <div className="flex w-full flex-col items-center justify-center rounded-md p-4 md:mt-4 md:w-11/12 md:p-8">
@@ -355,6 +366,7 @@ export function Overview() {
             {t('overview.recentActivityDesc')}
           </p>
         </div>
+        <GettingStartedGuide progress={gettingStartedProgress} />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <Card className="bg-primary text-primary-foreground border-primary shadow-lift">
             <CardHeader className="flex min-h-10 flex-row items-center justify-between space-y-0 pb-2">
