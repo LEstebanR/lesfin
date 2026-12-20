@@ -1,6 +1,7 @@
 import type { PostHog } from 'posthog-js'
 
 import type { PlanLimitResource } from './errors'
+import type { GettingStartedStep } from './getting-started'
 import { dropBrowserExtensionErrors, posthogConfig } from './posthog'
 
 // Never add amounts, balances, descriptions or account/debt names here: only
@@ -19,6 +20,8 @@ type ProductEvents = {
   plan_upgraded: Record<string, never>
   feedback_submitted: Record<string, never>
   plan_limit_reached: { resource: PlanLimitResource }
+  getting_started_step_completed: { step: GettingStartedStep }
+  getting_started_dismissed: Record<string, never>
 }
 
 export type ProductEvent = keyof ProductEvents
