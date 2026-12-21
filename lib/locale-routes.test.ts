@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'bun:test'
 
-import { metadata as spanishPricingMetadata } from '../app/es/pricing/page'
-import { metadata as pricingMetadata } from '../app/pricing/page'
+import SpanishPricingRoute, {
+  metadata as spanishPricingMetadata,
+} from '../app/es/pricing/page'
+import PricingRoute, { metadata as pricingMetadata } from '../app/pricing/page'
 import sitemap from '../app/sitemap'
+import {
+  LanguageProvider,
+  languageOnMount,
+  preferredLanguage,
+} from '../components/language-provider'
 import { getAllPostsMeta, getPost } from './blog'
 import {
   absoluteLanguageAlternates,
@@ -56,6 +63,29 @@ describe('locale routes', () => {
     expect(htmlLangForPath('/es/pricing')).toBe('es')
     expect(htmlLangForPath('/pricing')).toBe('en')
     expect(isAuthenticatedEntry('/es/pricing')).toBe(false)
+  })
+
+  it('keeps /pricing in English when Spanish is the saved preference', () => {
+    const savedSpanish = () => preferredLanguage('es', 'en-US')
+    expect(savedSpanish()).toBe('es')
+
+    const english = PricingRoute()
+    const spanish = SpanishPricingRoute()
+    expect(english.type).toBe(LanguageProvider)
+    expect(english.props.initialLanguage).toBe('en')
+    expect(spanish.type).toBe(LanguageProvider)
+    expect(spanish.props.initialLanguage).toBe('es')
+
+    expect(languageOnMount(english.props.initialLanguage, savedSpanish)).toBe(
+      'en'
+    )
+    expect(languageOnMount(spanish.props.initialLanguage, () => 'en')).toBe(
+      'es'
+    )
+    expect(languageOnMount(undefined, savedSpanish)).toBe('es')
+
+    expect(marketingLocaleHref('/pricing', 'es')).toBe('/es/pricing')
+    expect(marketingLocaleHref('/es/pricing', 'en')).toBe('/pricing')
   })
 
   it('gives each pricing page its own canonical and reciprocal hreflang', () => {

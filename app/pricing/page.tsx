@@ -1,3 +1,4 @@
+import { LanguageProvider } from '@/components/language-provider'
 import { PricingPage } from '@/components/marketing/pricing-page'
 import { pricingLanguageAlternates } from '@/lib/locale-routes'
 import { socialImage } from '@/lib/site'
@@ -30,5 +31,9 @@ export const metadata: Metadata = {
 }
 
 export default function Page() {
-  return <PricingPage />
+  return (
+    <LanguageProvider initialLanguage="en">
+      <PricingPage />
+    </LanguageProvider>
+  )
 }
