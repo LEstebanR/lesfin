@@ -111,6 +111,9 @@ export function PricingPage() {
                   {t('pricing.perMonth')}
                 </span>
               </div>
+              <p className="text-primary-foreground/70 mt-2 text-xs">
+                {t('pricing.priceCurrency')}
+              </p>
               <Button asChild className="mt-6 w-full" variant="secondary">
                 <CtaLink href="/login" cta="pricing-pro">
                   {t('plan.upgradeNow')}

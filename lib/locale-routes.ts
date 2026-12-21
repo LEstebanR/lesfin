@@ -12,12 +12,22 @@ export const blogIndexLanguageAlternates = {
   'x-default': '/blog',
 } as const
 
+export const pricingLanguageAlternates = {
+  en: '/pricing',
+  es: '/es/pricing',
+  'x-default': '/pricing',
+} as const
+
 export function homeHref(locale: Locale): string {
   return locale === 'es' ? '/es' : '/'
 }
 
 export function blogIndexHref(locale: Locale): string {
   return locale === 'es' ? '/blog/es' : '/blog'
+}
+
+export function pricingHref(locale: Locale): string {
+  return pricingLanguageAlternates[locale]
 }
 
 // Absolute alternate URLs keep the bare origin for `/`, matching the English
@@ -62,6 +72,8 @@ export function marketingLocaleHref(
   if (pathname === '/' || pathname === '/es') return homeHref(next)
   if (pathname === '/blog' || pathname === '/blog/es')
     return blogIndexHref(next)
+  if (pathname === '/pricing' || pathname === '/es/pricing')
+    return pricingHref(next)
   return null
 }
 
@@ -95,6 +107,7 @@ export function rewriteSpanishInternalHref(
   let nextPath: string | null = null
 
   if (normalized === '/') nextPath = '/es'
+  else if (normalized === '/pricing') nextPath = '/es/pricing'
   else if (normalized === '/blog' || normalized === '/blog/en') {
     nextPath = '/blog/es'
   } else if (normalized.startsWith('/blog/en/')) {

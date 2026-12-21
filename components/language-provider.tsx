@@ -10,13 +10,29 @@ export function rememberLanguage(language: Language) {
   window.localStorage.setItem(STORAGE_KEY, language)
 }
 
+export function preferredLanguage(
+  stored: string | null,
+  browserLanguage: string
+): Language {
+  if (stored === 'en' || stored === 'es') return stored
+  return browserLanguage.toLowerCase().startsWith('es') ? 'es' : 'en'
+}
+
 function detectLanguage(): Language {
   if (typeof window === 'undefined') return 'en'
+  return preferredLanguage(
+    window.localStorage.getItem(STORAGE_KEY),
+    navigator.language
+  )
+}
 
-  const stored = window.localStorage.getItem(STORAGE_KEY)
-  if (stored === 'en' || stored === 'es') return stored
-
-  return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en'
+// A route that pins its language (a translated URL) ignores the visitor's
+// saved or browser preference, so the copy always matches the URL's hreflang.
+export function languageOnMount(
+  initialLanguage: Language | undefined,
+  detect: () => Language
+): Language {
+  return initialLanguage ?? detect()
 }
 
 function resolve(dictionary: unknown, key: string): unknown {
@@ -57,11 +73,8 @@ export function LanguageProvider({
   )
 
   useEffect(() => {
-    if (initialLanguage) {
-      if (initialLanguage === 'es') rememberLanguage('es')
-      return
-    }
-    setLanguageState(detectLanguage())
+    if (initialLanguage === 'es') rememberLanguage('es')
+    setLanguageState(languageOnMount(initialLanguage, detectLanguage))
   }, [initialLanguage])
 
   const setLanguage = async (next: Language) => {

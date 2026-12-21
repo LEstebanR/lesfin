@@ -1,4 +1,6 @@
+import { LanguageProvider } from '@/components/language-provider'
 import { PricingPage } from '@/components/marketing/pricing-page'
+import { pricingLanguageAlternates } from '@/lib/locale-routes'
 import { socialImage } from '@/lib/site'
 import type { Metadata } from 'next'
 
@@ -9,7 +11,10 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: '/pricing' },
+  alternates: {
+    canonical: '/pricing',
+    languages: { ...pricingLanguageAlternates },
+  },
   openGraph: {
     title: `${title} · LESFin`,
     description,
@@ -26,5 +31,9 @@ export const metadata: Metadata = {
 }
 
 export default function Page() {
-  return <PricingPage />
+  return (
+    <LanguageProvider initialLanguage="en">
+      <PricingPage />
+    </LanguageProvider>
+  )
 }

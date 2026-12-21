@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'bun:test'
 
+import SpanishPricingRoute, {
+  metadata as spanishPricingMetadata,
+} from '../app/es/pricing/page'
+import PricingRoute, { metadata as pricingMetadata } from '../app/pricing/page'
 import sitemap from '../app/sitemap'
+import {
+  LanguageProvider,
+  languageOnMount,
+  preferredLanguage,
+} from '../components/language-provider'
 import { getAllPostsMeta, getPost } from './blog'
 import {
   absoluteLanguageAlternates,
@@ -11,6 +20,8 @@ import {
   htmlLangForPath,
   isAuthenticatedEntry,
   marketingLocaleHref,
+  pricingHref,
+  pricingLanguageAlternates,
   rewriteSpanishInternalHref,
   rewriteSpanishInternalHtml,
 } from './locale-routes'
@@ -36,7 +47,60 @@ describe('locale routes', () => {
     expect(marketingLocaleHref('/blog/es', 'en')).toBe('/blog')
     expect(marketingLocaleHref('/', 'es')).toBe('/es')
     expect(marketingLocaleHref('/es', 'en')).toBe('/')
-    expect(marketingLocaleHref('/pricing', 'es')).toBeNull()
+    expect(marketingLocaleHref('/privacy', 'es')).toBeNull()
+  })
+
+  it('pairs the pricing pages', () => {
+    expect(pricingLanguageAlternates).toEqual({
+      en: '/pricing',
+      es: '/es/pricing',
+      'x-default': '/pricing',
+    })
+    expect(pricingHref('en')).toBe('/pricing')
+    expect(pricingHref('es')).toBe('/es/pricing')
+    expect(marketingLocaleHref('/pricing', 'es')).toBe('/es/pricing')
+    expect(marketingLocaleHref('/es/pricing', 'en')).toBe('/pricing')
+    expect(htmlLangForPath('/es/pricing')).toBe('es')
+    expect(htmlLangForPath('/pricing')).toBe('en')
+    expect(isAuthenticatedEntry('/es/pricing')).toBe(false)
+  })
+
+  it('keeps /pricing in English when Spanish is the saved preference', () => {
+    const savedSpanish = () => preferredLanguage('es', 'en-US')
+    expect(savedSpanish()).toBe('es')
+
+    const english = PricingRoute()
+    const spanish = SpanishPricingRoute()
+    expect(english.type).toBe(LanguageProvider)
+    expect(english.props.initialLanguage).toBe('en')
+    expect(spanish.type).toBe(LanguageProvider)
+    expect(spanish.props.initialLanguage).toBe('es')
+
+    expect(languageOnMount(english.props.initialLanguage, savedSpanish)).toBe(
+      'en'
+    )
+    expect(languageOnMount(spanish.props.initialLanguage, () => 'en')).toBe(
+      'es'
+    )
+    expect(languageOnMount(undefined, savedSpanish)).toBe('es')
+
+    expect(marketingLocaleHref('/pricing', 'es')).toBe('/es/pricing')
+    expect(marketingLocaleHref('/es/pricing', 'en')).toBe('/pricing')
+  })
+
+  it('gives each pricing page its own canonical and reciprocal hreflang', () => {
+    expect(pricingMetadata.alternates?.canonical).toBe('/pricing')
+    expect(spanishPricingMetadata.alternates?.canonical).toBe('/es/pricing')
+    expect(pricingMetadata.alternates?.languages).toEqual({
+      ...pricingLanguageAlternates,
+    })
+    expect(spanishPricingMetadata.alternates?.languages).toEqual(
+      pricingMetadata.alternates?.languages
+    )
+    expect(spanishPricingMetadata.title).not.toBe(pricingMetadata.title)
+    expect(spanishPricingMetadata.description).not.toBe(
+      pricingMetadata.description
+    )
   })
 
   it('builds absolute alternates without a trailing slash on the home', () => {
@@ -72,6 +136,10 @@ describe('locale routes', () => {
     ).toBe('/blog/es/como-registrar-gastos')
     expect(rewriteSpanishInternalHref('/blog/en/missing-post', resolve)).toBe(
       '/blog/es'
+    )
+    expect(rewriteSpanishInternalHref('/pricing', resolve)).toBe('/es/pricing')
+    expect(rewriteSpanishInternalHref('/pricing/#faq', resolve)).toBe(
+      '/es/pricing#faq'
     )
     expect(rewriteSpanishInternalHref('/signup', resolve)).toBe('/signup')
     expect(rewriteSpanishInternalHref('https://lesfin.app/', resolve)).toBe(
@@ -122,6 +190,22 @@ describe('sitemap', () => {
       byUrl.get('https://www.lesfin.app/blog/es')?.alternates?.languages
     ).toEqual(byUrl.get('https://www.lesfin.app/blog')?.alternates?.languages)
   })
+
+  it('lists both pricing pages with reciprocal alternates', () => {
+    const byUrl = new Map(sitemap().map((entry) => [entry.url, entry]))
+    const languages = {
+      en: 'https://www.lesfin.app/pricing',
+      es: 'https://www.lesfin.app/es/pricing',
+      'x-default': 'https://www.lesfin.app/pricing',
+    }
+
+    expect(
+      byUrl.get('https://www.lesfin.app/pricing')?.alternates?.languages
+    ).toEqual(languages)
+    expect(
+      byUrl.get('https://www.lesfin.app/es/pricing')?.alternates?.languages
+    ).toEqual(languages)
+  })
 })
 
 describe('Spanish post links', () => {
@@ -144,6 +228,7 @@ describe('Spanish post links', () => {
           ) || '/'
         expect(path).not.toBe('/')
         expect(path).not.toBe('/blog')
+        expect(path).not.toBe('/pricing')
         expect(path === '/blog/en' || path.startsWith('/blog/en/')).toBe(false)
       }
     }
