@@ -14,6 +14,7 @@ import { SpendingTrendsPreview } from '@/components/marketing/spending-trends-pr
 import { Button } from '@/components/ui/button'
 import { Footer } from '@/components/ui/footer'
 import { Header } from '@/components/ui/header'
+import { pricingHref } from '@/lib/locale-routes'
 import {
   ArrowRight,
   Bot,
@@ -57,7 +58,7 @@ export function LandingPage({
   featuredGuides?: FeaturedGuide[]
 } = {}) {
   const pathname = usePathname()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
 
   const strip = [
     t('landing.stripAccounts'),
@@ -277,7 +278,7 @@ export function LandingPage({
               variant="ghost"
               className="h-12 w-full px-6 sm:w-auto"
             >
-              <CtaLink href="/pricing" cta="hero-pricing">
+              <CtaLink href={pricingHref(language)} cta="hero-pricing">
                 {t('landing.seePricing')}
               </CtaLink>
             </Button>
@@ -725,7 +726,7 @@ export function LandingPage({
               </CtaLink>
             </Button>
             <CtaLink
-              href="/pricing"
+              href={pricingHref(language)}
               cta="closing-pricing"
               className="text-background/80 hover:text-background text-sm font-semibold underline underline-offset-4"
             >

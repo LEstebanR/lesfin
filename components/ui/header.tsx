@@ -16,7 +16,7 @@ import { Logo } from '@/components/ui/logo'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { resetUser } from '@/lib/analytics'
 import { authClient } from '@/lib/auth-client'
-import { homeHref } from '@/lib/locale-routes'
+import { homeHref, pricingHref } from '@/lib/locale-routes'
 import { AvatarFallback } from '@radix-ui/react-avatar'
 import { LogIn, LogOut, MenuIcon, UserPlus } from 'lucide-react'
 import Link from 'next/link'
@@ -112,7 +112,7 @@ function LandingHeaderContent() {
         </Link>
         <div className="hidden items-center gap-4 md:flex">
           <CtaLink
-            href="/pricing"
+            href={pricingHref(language)}
             cta="header-pricing"
             className="text-muted-foreground hover:text-foreground text-sm font-medium"
           >
@@ -141,7 +141,7 @@ function LandingHeaderContent() {
               className="mt-3 w-[calc(100vw-2rem)] rounded-t-none"
             >
               <CtaLink
-                href="/pricing"
+                href={pricingHref(language)}
                 cta="header-menu-pricing"
                 className="flex items-center gap-2"
               >

@@ -4,6 +4,7 @@ import {
   absoluteLanguageAlternates,
   blogIndexLanguageAlternates,
   homeLanguageAlternates,
+  pricingLanguageAlternates,
 } from '@/lib/locale-routes'
 import { PILLAR_PAGE_PATH } from '@/lib/pillar-pages'
 import { siteUrl } from '@/lib/site'
@@ -32,6 +33,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const homeLanguages = absoluteLanguageAlternates(siteUrl, {
     ...homeLanguageAlternates,
+  })
+  const pricingLanguages = absoluteLanguageAlternates(siteUrl, {
+    ...pricingLanguageAlternates,
   })
   const blogLanguages = absoluteLanguageAlternates(siteUrl, {
     ...blogIndexLanguageAlternates,
@@ -63,6 +67,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: 'monthly',
       priority: 0.8,
+      alternates: { languages: pricingLanguages },
+    },
+    {
+      url: `${siteUrl}/es/pricing`,
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+      alternates: { languages: pricingLanguages },
     },
     {
       url: `${siteUrl}${PILLAR_PAGE_PATH}`,

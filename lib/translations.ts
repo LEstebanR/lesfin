@@ -178,6 +178,7 @@ export const translations = {
       subtitle:
         'Start free — upgrade only if you outgrow the limits. No credit card required either way.',
       perMonth: '/month',
+      priceCurrency: 'Billed in US dollars (USD).',
       freeName: 'Free',
       freePrice: '$0',
       freeDescription: 'Everything you need to start tracking your money.',
@@ -1217,6 +1218,7 @@ export const translations = {
       subtitle:
         'Empieza gratis y actualiza solo si superas los límites. No pedimos tarjeta de crédito.',
       perMonth: '/mes',
+      priceCurrency: 'Se cobra en dólares estadounidenses (USD).',
       freeName: 'Free',
       freePrice: '$0',
       freeDescription: 'Todo lo necesario para empezar a registrar tu dinero.',
