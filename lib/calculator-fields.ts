@@ -17,6 +17,8 @@ export const SALARY_INVALID_CHARACTERS_ERROR =
 export const SALARY_EMPTY_ERROR = 'Escribe tu salario.'
 export const SALARY_ZERO_ERROR = 'Escribe un salario mayor que cero.'
 export const SALARY_TOO_LONG_ERROR = 'Ese valor es demasiado grande.'
+export const SALARY_AMBIGUOUS_FORMAT_ERROR =
+  'Escribe el salario sin decimales. Si usas puntos, solo para los miles (por ejemplo, 2.500.000).'
 
 const MAX_SALARY_DIGITS = 12
 
@@ -30,10 +32,6 @@ export function groupThousands(value: number): string {
 
 export function initialFieldState(value: number, text: string): FieldState {
   return { text, value, error: null, pending: false }
-}
-
-function stripSeparators(text: string): string {
-  return text.replace(/[.\s]/g, '')
 }
 
 // Typing never reformats the text, so entering 2500000 digit by digit stays
@@ -54,12 +52,18 @@ export function salaryFieldChange(prev: FieldState, text: string): FieldState {
   return { text, value: prev.value, error: null, pending: true }
 }
 
-// On blur, separators are dropped and put back where they belong, so the
-// visitor sees the exact amount used (e.g. a half-edited 1.750.95 becomes
-// 175.095).
+// On blur the text must be an unambiguous amount: plain digits or dots
+// grouping thousands. A dot anywhere else (2500000.50, 1.50, 1.750.95) could
+// be a decimal point, so it's flagged instead of silently dropped, which
+// would multiply the salary. Valid amounts are regrouped so the visitor sees
+// the exact amount used.
 export function salaryFieldBlur(prev: FieldState): FieldState {
   if (prev.error) return prev
-  const digits = stripSeparators(prev.text)
+  // Spaces are only dropped from plain digits: with dots they could hide a
+  // misplaced separator (2 50.000 is not 250.000).
+  const trimmed = prev.text.trim()
+  const compact = trimmed.includes('.') ? trimmed : trimmed.replace(/\s/g, '')
+  const digits = compact.replace(/[.\s]/g, '')
   const fail = (error: string): FieldState => ({
     ...prev,
     error,
@@ -69,7 +73,12 @@ export function salaryFieldBlur(prev: FieldState): FieldState {
   if (digits.replace(/^0+/, '').length > MAX_SALARY_DIGITS) {
     return fail(SALARY_TOO_LONG_ERROR)
   }
-  const value = Number(digits)
+  // Leading zeros are only dropped from plain digits: with dots, the first
+  // group must already be 1-3 digits (0001.500 is not 1.500).
+  const value = parsePesos(
+    compact.includes('.') ? compact : compact.replace(/^0+(?=\d)/, '')
+  )
+  if (value === null) return fail(SALARY_AMBIGUOUS_FORMAT_ERROR)
   if (value === 0) return fail(SALARY_ZERO_ERROR)
   return { text: groupThousands(value), value, error: null, pending: false }
 }
