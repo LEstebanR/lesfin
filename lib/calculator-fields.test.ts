@@ -2,8 +2,10 @@ import { describe, expect, it } from 'bun:test'
 
 import {
   type FieldState,
+  SALARY_AMBIGUOUS_FORMAT_ERROR,
   SALARY_EMPTY_ERROR,
   SALARY_INVALID_CHARACTERS_ERROR,
+  SALARY_TOO_LONG_ERROR,
   SALARY_ZERO_ERROR,
   daysFieldBlur,
   daysFieldChange,
@@ -69,15 +71,53 @@ describe('salary field', () => {
       pending: true,
     })
     expect(salaryFieldBlur(edited)).toEqual({
-      text: '175.095',
-      value: 175_095,
+      text: '1.750.95',
+      value: 1_750_905,
+      error: SALARY_AMBIGUOUS_FORMAT_ERROR,
+      pending: false,
+    })
+  })
+
+  it('settles plain digits and well-placed thousands separators on blur', () => {
+    for (const text of ['2500000', '2.500.000', ' 2.500.000 ', '2 500 000']) {
+      expect(salaryFieldBlur(salaryFieldChange(empty, text))).toEqual({
+        text: '2.500.000',
+        value: 2_500_000,
+        error: null,
+        pending: false,
+      })
+    }
+    expect(salaryFieldBlur(salaryFieldChange(empty, '0002500000'))).toEqual({
+      text: '2.500.000',
+      value: 2_500_000,
       error: null,
       pending: false,
     })
+  })
 
-    const withoutADot = salaryFieldChange(start, '1750.905')
-    expect(withoutADot.pending).toBe(true)
-    expect(salaryFieldBlur(withoutADot).text).toBe('1.750.905')
+  it('flags a dot that could be a decimal point instead of dropping it', () => {
+    const start = initialFieldState(1_750_905, '1.750.905')
+    for (const text of [
+      '2500000.50',
+      '2.500.000.50',
+      '1.50',
+      '2500.5',
+      '1750.905',
+      '2.5000.000',
+      '25.00.000',
+      '.2500000',
+      '2500000.',
+      '2..500.000',
+    ]) {
+      const changed = salaryFieldChange(start, text)
+      expect(changed).toMatchObject({ value: 1_750_905, pending: true })
+      expect(salaryFieldBlur(changed)).toEqual({
+        text,
+        value: 1_750_905,
+        error: SALARY_AMBIGUOUS_FORMAT_ERROR,
+        pending: false,
+      })
+    }
   })
 
   it('rejects a sign, a comma or a letter immediately and keeps the value', () => {
@@ -100,6 +140,14 @@ describe('salary field', () => {
     expect(salaryFieldBlur(salaryFieldChange(empty, '0')).error).toBe(
       SALARY_ZERO_ERROR
     )
+  })
+
+  it('rejects an amount with too many digits', () => {
+    const state = salaryFieldChange(empty, '1234567890123')
+    expect(salaryFieldBlur(state)).toMatchObject({
+      value: empty.value,
+      error: SALARY_TOO_LONG_ERROR,
+    })
   })
 
   it('groups thousands with dots, including four-digit amounts', () => {
