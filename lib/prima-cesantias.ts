@@ -85,7 +85,8 @@ const MAX_SALARY_DIGITS = 12
 // instead of being coerced into a different amount.
 export function parsePesos(text: string): number | null {
   const trimmed = text.trim()
-  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(trimmed)) return null
+  // A dotted first group can't start with zero: 0.500 reads as a decimal.
+  if (!/^(?:\d+|[1-9]\d{0,2}(?:\.\d{3})+)$/.test(trimmed)) return null
   const digits = trimmed.replaceAll('.', '')
   if (digits.length > MAX_SALARY_DIGITS) return null
   return Number(digits)
