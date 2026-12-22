@@ -70,7 +70,11 @@ export function salaryFieldBlur(prev: FieldState): FieldState {
   if (digits.replace(/^0+/, '').length > MAX_SALARY_DIGITS) {
     return fail(SALARY_TOO_LONG_ERROR)
   }
-  const value = parsePesos(compact.replace(/^0+(?=\d)/, ''))
+  // Leading zeros are only dropped from plain digits: with dots, the first
+  // group must already be 1-3 digits (0001.500 is not 1.500).
+  const value = parsePesos(
+    compact.includes('.') ? compact : compact.replace(/^0+(?=\d)/, '')
+  )
   if (value === null) return fail(SALARY_AMBIGUOUS_FORMAT_ERROR)
   if (value === 0) return fail(SALARY_ZERO_ERROR)
   return { text: groupThousands(value), value, error: null, pending: false }
