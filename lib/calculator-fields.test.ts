@@ -110,6 +110,11 @@ describe('salary field', () => {
       '2..500.000',
       '0001.500',
       '0002.500.000',
+      '2 50.000',
+      '25 0.000',
+      '0.500',
+      '00.250.000',
+      '000.500.000',
     ]) {
       const changed = salaryFieldChange(start, text)
       expect(changed).toMatchObject({ value: 1_750_905, pending: true })

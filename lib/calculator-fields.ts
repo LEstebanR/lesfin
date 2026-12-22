@@ -59,8 +59,11 @@ export function salaryFieldChange(prev: FieldState, text: string): FieldState {
 // the exact amount used.
 export function salaryFieldBlur(prev: FieldState): FieldState {
   if (prev.error) return prev
-  const compact = prev.text.replace(/\s/g, '')
-  const digits = compact.replaceAll('.', '')
+  // Spaces are only dropped from plain digits: with dots they could hide a
+  // misplaced separator (2 50.000 is not 250.000).
+  const trimmed = prev.text.trim()
+  const compact = trimmed.includes('.') ? trimmed : trimmed.replace(/\s/g, '')
+  const digits = compact.replace(/[.\s]/g, '')
   const fail = (error: string): FieldState => ({
     ...prev,
     error,
