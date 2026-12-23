@@ -15,9 +15,6 @@ const trustedOrigins = [
   siteUrl,
   // Apex 308s to www; keep it trusted while that redirect exists.
   'https://lesfin.app',
-  'https://personal-finances-chi.vercel.app',
-  'https://personal-finances-lestebanrs-projects.vercel.app',
-  'https://personal-finances-git-main-lestebanrs-projects.vercel.app',
   // Mobile app deep-link scheme (apps/mobile). The expo() plugin adds exp://
   // automatically in development for Expo Go.
   'lesfin://',
