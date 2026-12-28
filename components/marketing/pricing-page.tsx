@@ -115,7 +115,7 @@ export function PricingPage() {
                 {t('pricing.priceCurrency')}
               </p>
               <Button asChild className="mt-6 w-full" variant="secondary">
-                <CtaLink href="/login" cta="pricing-pro">
+                <CtaLink href="/signup" cta="pricing-pro">
                   {t('plan.upgradeNow')}
                 </CtaLink>
               </Button>
