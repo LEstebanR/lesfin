@@ -62,3 +62,10 @@ updates:
       # types never offer APIs the runtime lacks.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # Prisma 8 replaces PrismaClient, `prisma generate` and the migration
+      # history: every query must be rewritten, and better-auth's Prisma
+      # adapter only supports up to Prisma 7. Migrated by hand once it does.
+      - dependency-name: prisma
+        update-types: [version-update:semver-major]
+      - dependency-name: '@prisma/*'
+        update-types: [version-update:semver-major]
