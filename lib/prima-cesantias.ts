@@ -1,6 +1,6 @@
 import {
-  CURRENT_COLOMBIA_LABOR_CONSTANTS,
   type ColombiaLaborConstants,
+  colombiaLaborConstantsAt,
 } from './colombia-labor-constants'
 
 // Colombian labor law uses a 360-day commercial year and 180-day semesters.
@@ -39,7 +39,7 @@ function clampDays(days: number, max: number): number {
 // paid, it's part of the base for prima and cesantías.
 export function isEligibleForTransportAllowance(
   monthlySalary: number,
-  constants: ColombiaLaborConstants = CURRENT_COLOMBIA_LABOR_CONSTANTS
+  constants: ColombiaLaborConstants = colombiaLaborConstantsAt()
 ): boolean {
   return monthlySalary > 0 && monthlySalary <= 2 * constants.smmlv
 }
@@ -49,7 +49,7 @@ export function isEligibleForTransportAllowance(
 // is computed on the unrounded cesantías.
 export function calculatePrimaCesantias(
   input: PrimaCesantiasInput,
-  constants: ColombiaLaborConstants = CURRENT_COLOMBIA_LABOR_CONSTANTS
+  constants: ColombiaLaborConstants = colombiaLaborConstantsAt()
 ): PrimaCesantiasResult {
   const salary =
     Number.isFinite(input.monthlySalary) && input.monthlySalary > 0

@@ -9,6 +9,7 @@ import {
 } from './prima-cesantias'
 
 const c2026 = COLOMBIA_LABOR_CONSTANTS[2026]
+const c2027 = COLOMBIA_LABOR_CONSTANTS[2027]
 
 describe('prima y cesantías', () => {
   // Hand-calculated: base = 1.750.905 + 249.095 = 2.000.000.
@@ -158,6 +159,65 @@ describe('prima y cesantías', () => {
       cesantias: 0,
       cesantiasInterest: 0,
     })
+  })
+
+  // Hand-calculated: base = 1.927.746 + 294.254 = 2.222.000.
+  // Prima = 2.222.000 / 2; cesantías = 2.222.000;
+  // intereses = 2.222.000 × 12 % = 266.640.
+  it('2027 minimum wage with transport allowance, full year', () => {
+    expect(
+      calculatePrimaCesantias(
+        {
+          monthlySalary: 1_927_746,
+          semesterDays: 180,
+          yearDays: 360,
+          receivesTransportAllowance: true,
+        },
+        c2027
+      )
+    ).toEqual({
+      includesTransportAllowance: true,
+      baseSalary: 2_222_000,
+      prima: 1_111_000,
+      cesantias: 2_222_000,
+      cesantiasInterest: 266_640,
+    })
+  })
+
+  // Hand-calculated: prima = 1.927.746 / 2 = 963.873;
+  // intereses = 1.927.746 × 12 % = 231.329,52.
+  it('2027 minimum wage without transport allowance, full year', () => {
+    expect(
+      calculatePrimaCesantias(
+        {
+          monthlySalary: 1_927_746,
+          semesterDays: 180,
+          yearDays: 360,
+          receivesTransportAllowance: false,
+        },
+        c2027
+      )
+    ).toMatchObject({
+      includesTransportAllowance: false,
+      prima: 963_873,
+      cesantias: 1_927_746,
+      cesantiasInterest: 231_330,
+    })
+  })
+
+  it('2027 transport allowance stops above 3.855.492', () => {
+    const at = (monthlySalary: number) =>
+      calculatePrimaCesantias(
+        {
+          monthlySalary,
+          semesterDays: 180,
+          yearDays: 360,
+          receivesTransportAllowance: true,
+        },
+        c2027
+      ).includesTransportAllowance
+    expect(at(3_855_492)).toBe(true)
+    expect(at(3_855_493)).toBe(false)
   })
 
   it('parses whole pesos with or without thousands separators', () => {
