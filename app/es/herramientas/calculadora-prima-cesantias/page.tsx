@@ -6,75 +6,101 @@ import { Button } from '@/components/ui/button'
 import { Footer } from '@/components/ui/footer'
 import { Header } from '@/components/ui/header'
 import { PRIMA_CALCULATOR_PATH, toolCtaHref } from '@/lib/blog-cta'
-import { CURRENT_COLOMBIA_LABOR_CONSTANTS } from '@/lib/colombia-labor-constants'
+import {
+  type ColombiaLaborConstants,
+  colombiaLaborConstantsAt,
+} from '@/lib/colombia-labor-constants'
 import { PILLAR_PAGE_PATH } from '@/lib/pillar-pages'
 import { siteUrl, socialImage } from '@/lib/site'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-const constants = CURRENT_COLOMBIA_LABOR_CONSTANTS
-const year = constants.year
+// Rendered per request so the year, the constants and the metadata switch at
+// midnight in Bogotá on January 1 without a deploy or a stale static page.
+export const dynamic = 'force-dynamic'
+
 const pesos = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
   maximumFractionDigits: 0,
 })
 
-const title = `Calculadora de prima y cesantías ${year}`
-const description = `Calcula gratis tu prima de servicios, tus cesantías y los intereses sobre cesantías en Colombia con el salario mínimo y el auxilio de transporte de ${year}.`
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: PRIMA_CALCULATOR_PATH },
-  openGraph: {
-    title: `${title} · LESFin`,
-    description,
-    url: PRIMA_CALCULATOR_PATH,
-    type: 'website',
-    locale: 'es_CO',
-    images: [{ ...socialImage, alt: 'LESFin — Finanzas personales' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${title} · LESFin`,
-    description,
-    images: [socialImage.url],
-  },
+function pageTitle(year: number) {
+  return `Calculadora de prima y cesantías ${year}`
 }
 
-const faqs = [
-  {
-    question: '¿Cómo se calcula la prima de servicios?',
-    answer:
-      'La prima equivale a 30 días de salario por año, pagados en dos cuotas: una a más tardar el 30 de junio y otra a más tardar el 20 de diciembre. Para cada semestre se calcula como salario mensual × días trabajados en el semestre ÷ 360. Con el semestre completo (180 días) es medio salario.',
-  },
-  {
-    question: '¿Cómo se calculan las cesantías?',
-    answer:
-      'Las cesantías equivalen a un mes de salario por cada año trabajado, y a la parte proporcional si trabajaste menos: salario mensual × días trabajados en el año ÷ 360. El empleador las consigna en tu fondo de cesantías a más tardar el 14 de febrero del año siguiente.',
-  },
-  {
-    question: '¿Cómo se calculan los intereses sobre las cesantías?',
-    answer:
-      'Son el 12 % anual sobre el valor de las cesantías, proporcional al tiempo trabajado: cesantías × días trabajados × 12 % ÷ 360. A diferencia de las cesantías, te los paga directamente el empleador, a más tardar el 31 de enero.',
-  },
-  {
-    question:
-      '¿El auxilio de transporte se incluye en la prima y las cesantías?',
-    answer: `Sí, cuando corresponda. El auxilio de transporte solo aplica a quien gana hasta dos salarios mínimos (${pesos.format(2 * constants.smmlv)} en ${year}), pero ganar eso no basta: por ejemplo, si el empleador te suministra el transporte, no te lo paga. Cuando lo recibes, se suma al salario para liquidar la prima y las cesantías (no las vacaciones). En ${year} es de ${pesos.format(constants.transportAllowance)}. En la calculadora puedes indicar si lo recibes.`,
-  },
-  {
-    question: '¿Quién no recibe prima ni cesantías?',
-    answer:
-      'Quienes trabajan por prestación de servicios, porque no tienen contrato laboral, y quienes tienen salario integral, porque el salario ya incluye las prestaciones. Si tu salario cambia durante el año, la base es el promedio de lo devengado y el resultado de esta calculadora es una aproximación.',
-  },
-]
+function pageDescription(year: number) {
+  return `Calcula gratis tu prima de servicios, tus cesantías y los intereses sobre cesantías en Colombia con el salario mínimo y el auxilio de transporte de ${year}.`
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { year } = colombiaLaborConstantsAt()
+  const title = pageTitle(year)
+  const description = pageDescription(year)
+  return {
+    title,
+    description,
+    alternates: { canonical: PRIMA_CALCULATOR_PATH },
+    openGraph: {
+      title: `${title} · LESFin`,
+      description,
+      url: PRIMA_CALCULATOR_PATH,
+      type: 'website',
+      locale: 'es_CO',
+      images: [{ ...socialImage, alt: 'LESFin — Finanzas personales' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} · LESFin`,
+      description,
+      images: [socialImage.url],
+    },
+  }
+}
+
+function buildFaqs({
+  year,
+  smmlv,
+  transportAllowance,
+}: ColombiaLaborConstants) {
+  return [
+    {
+      question: '¿Cómo se calcula la prima de servicios?',
+      answer:
+        'La prima equivale a 30 días de salario por año, pagados en dos cuotas: una a más tardar el 30 de junio y otra a más tardar el 20 de diciembre. Para cada semestre se calcula como salario mensual × días trabajados en el semestre ÷ 360. Con el semestre completo (180 días) es medio salario.',
+    },
+    {
+      question: '¿Cómo se calculan las cesantías?',
+      answer:
+        'Las cesantías equivalen a un mes de salario por cada año trabajado, y a la parte proporcional si trabajaste menos: salario mensual × días trabajados en el año ÷ 360. El empleador las consigna en tu fondo de cesantías a más tardar el 14 de febrero del año siguiente.',
+    },
+    {
+      question: '¿Cómo se calculan los intereses sobre las cesantías?',
+      answer:
+        'Son el 12 % anual sobre el valor de las cesantías, proporcional al tiempo trabajado: cesantías × días trabajados × 12 % ÷ 360. A diferencia de las cesantías, te los paga directamente el empleador, a más tardar el 31 de enero.',
+    },
+    {
+      question:
+        '¿El auxilio de transporte se incluye en la prima y las cesantías?',
+      answer: `Sí, cuando corresponda. El auxilio de transporte solo aplica a quien gana hasta dos salarios mínimos (${pesos.format(2 * smmlv)} en ${year}), pero ganar eso no basta: por ejemplo, si el empleador te suministra el transporte, no te lo paga. Cuando lo recibes, se suma al salario para liquidar la prima y las cesantías (no las vacaciones). En ${year} es de ${pesos.format(transportAllowance)}. En la calculadora puedes indicar si lo recibes.`,
+    },
+    {
+      question: '¿Quién no recibe prima ni cesantías?',
+      answer:
+        'Quienes trabajan por prestación de servicios, porque no tienen contrato laboral, y quienes tienen salario integral, porque el salario ya incluye las prestaciones. Si tu salario cambia durante el año, la base es el promedio de lo devengado y el resultado de esta calculadora es una aproximación.',
+    },
+  ]
+}
 
 const ctaHref = (content: string) =>
   toolCtaHref('calculadora-prima-cesantias', content)
 
 export default function Page() {
+  const constants = colombiaLaborConstantsAt()
+  const { year } = constants
+  const title = pageTitle(year)
+  const faqs = buildFaqs(constants)
+
   return (
     <LanguageProvider initialLanguage="es">
       {/* No English version: the language toggle goes to the English home. */}

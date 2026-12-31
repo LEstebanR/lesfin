@@ -1,6 +1,10 @@
 import { blogAlternates, getAllPostsMeta } from '@/lib/blog'
 import { PRIMA_CALCULATOR_PATH } from '@/lib/blog-cta'
 import {
+  colombiaLaborConstantsAt,
+  startOfBogotaYear,
+} from '@/lib/colombia-labor-constants'
+import {
   absoluteLanguageAlternates,
   blogIndexLanguageAlternates,
   homeLanguageAlternates,
@@ -84,7 +88,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}${PRIMA_CALCULATOR_PATH}`,
-      lastModified,
+      // Its content changes when a new year's labor constants take effect.
+      lastModified: startOfBogotaYear(colombiaLaborConstantsAt().year),
       changeFrequency: 'monthly',
       priority: 0.8,
     },
